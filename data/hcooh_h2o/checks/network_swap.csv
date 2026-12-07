@@ -1,0 +1,21 @@
+engine,temperature_k,swapped,jaccard,kendall_tau,major_product,twin_major_product,same_major_product
+xtb,1000.0,none,1.0,1.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,True
+xtb,1000.0,barriers,0.5,-1.0,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,False
+xtb,1000.0,reaction_energies,0.5,-1.0,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,False
+xtb,1000.0,both,0.5,-1.0,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,False
+aimnet,1000.0,none,1.0,,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,True
+aimnet,1000.0,barriers,1.0,,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,True
+aimnet,1000.0,reaction_energies,1.0,,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,True
+aimnet,1000.0,both,1.0,,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,True
+uma,1000.0,none,1.0,1.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,True
+uma,1000.0,barriers,1.0,1.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,True
+uma,1000.0,reaction_energies,1.0,1.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,True
+uma,1000.0,both,1.0,1.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,True
+mace,1000.0,none,1.0,1.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,True
+mace,1000.0,barriers,1.0,1.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,True
+mace,1000.0,reaction_energies,1.0,1.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,True
+mace,1000.0,both,1.0,1.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,True
+ani1xnr,1000.0,none,1.0,,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,True
+ani1xnr,1000.0,barriers,1.0,,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,True
+ani1xnr,1000.0,reaction_energies,1.0,,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,True
+ani1xnr,1000.0,both,1.0,,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,True

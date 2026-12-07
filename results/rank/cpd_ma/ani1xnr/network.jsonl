@@ -1,0 +1,2 @@
+{"temperature_k": 298.15, "source": "C4H2O3-f06c3bf6 + C5H6-bc699a22", "states": 14, "reactions": 9, "clamped": 0, "barrierless": 10, "dropped": {"no_ts": 29}}
+{"temperature_k": 493.15, "source": "C4H2O3-f06c3bf6 + C5H6-bc699a22", "states": 14, "reactions": 9, "clamped": 0, "barrierless": 10, "dropped": {"no_ts": 29}}

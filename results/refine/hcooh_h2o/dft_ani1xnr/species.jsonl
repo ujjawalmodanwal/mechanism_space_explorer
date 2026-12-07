@@ -1,0 +1,11 @@
+{"key": "CH2O2-2a71d22e", "status": "ok", "energy_ev": -5164.413010323423, "g_ev": {"1000.0": -5166.334025541939}, "multiplicity": 1, "lowest_cm": 363.47957761807027, "force_calls": 37}
+{"key": "CH2O3-e08c66ff", "status": "ok", "energy_ev": -7212.432629810484, "g_ev": {"1000.0": -7214.531136169665}, "multiplicity": 1, "lowest_cm": 404.32505543579003, "force_calls": 49}
+{"key": "CH3O3-f0971681", "status": "unsupported"}
+{"key": "CH4O3-1b786c83", "status": "ok", "energy_ev": -7244.022653317234, "g_ev": {"1000.0": -7246.011969764363}, "multiplicity": 1, "lowest_cm": 60.34420929424671, "force_calls": 124}
+{"key": "CHO2-063d45b9", "status": "unsupported"}
+{"key": "CHO2-f92468da", "status": "unsupported"}
+{"key": "CO-72c368ed", "status": "ok", "energy_ev": -3084.10275096988, "g_ev": {"1000.0": -3086.089140168899}, "multiplicity": 1, "lowest_cm": 2092.7117365318804, "force_calls": 15}
+{"key": "CO2-9d2ea55c", "status": "ok", "energy_ev": -5132.698657357699, "g_ev": {"1000.0": -5134.814767785956}, "multiplicity": 1, "lowest_cm": 632.6502851693347, "force_calls": 24}
+{"key": "H-34ba85c0", "status": "unsupported"}
+{"key": "H2-212475fb", "status": "ok", "energy_ev": -31.58887478257842, "g_ev": {"1000.0": -32.790502594694345}, "multiplicity": 1, "lowest_cm": 4390.22721416739, "force_calls": 14}
+{"key": "H2O-2ebfe80f", "status": "ok", "energy_ev": -2079.858204957429, "g_ev": {"1000.0": -2081.4027517785626}, "multiplicity": 1, "lowest_cm": 1605.2018661364875, "force_calls": 23}

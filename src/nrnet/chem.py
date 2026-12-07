@@ -22,6 +22,7 @@ __all__ = [
     "SINGLET",
     "SpeciesLabels",
     "connectivity_graph",
+    "connectivity_key",
     "fragments",
     "mapped_reaction_smiles",
     "multiplicity",
@@ -243,6 +244,22 @@ def species_key(
         return base_key
     desc = stereo_descriptor(atoms, atom_ids)
     return f"{base_key}-{desc}" if desc else base_key
+
+
+def connectivity_key(key: str) -> str:
+    """
+    Strip the stereo descriptor from a species key.
+
+    A key is formula and graph hash, plus a stereo descriptor when the
+    molecule has stereocentres (``C9H8O3-a4746096-se8f7eaae``); the first
+    two fields are the connectivity key MD states use.
+
+    :param key: Species key, with or without a stereo descriptor.
+    :type key: str
+    :return: Formula and graph hash only.
+    :rtype: str
+    """
+    return "-".join(key.split("-")[:2])
 
 
 def state_key(

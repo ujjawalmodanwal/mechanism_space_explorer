@@ -1,0 +1,11 @@
+{"key": "CH2O2-2a71d22e", "status": "ok", "energy_ev": -5164.4522102269575, "g_ev": {"1000.0": -5166.325559752504}, "multiplicity": 1, "lowest_cm": 491.9473252961334, "force_calls": 39}
+{"key": "CH2O3-e08c66ff", "status": "ok", "energy_ev": -7212.499269346319, "g_ev": {"1000.0": -7214.560457643829}, "multiplicity": 1, "lowest_cm": 406.21389415259233, "force_calls": 48}
+{"key": "CH3O3-f0971681", "status": "ok", "energy_ev": -7226.361751671624, "g_ev": {"1000.0": -7228.430092857548}, "multiplicity": 2, "lowest_cm": 235.71471331623482, "force_calls": 127}
+{"key": "CH4O3-1b786c83", "status": "ok", "energy_ev": -7244.277894906391, "g_ev": {"1000.0": -7246.071828113201}, "multiplicity": 1, "lowest_cm": 122.07950628509481, "force_calls": 89}
+{"key": "CHO2-063d45b9", "status": "ok", "energy_ev": -5145.74973319429, "g_ev": {"1000.0": -5147.915241103613}, "multiplicity": 2, "lowest_cm": 702.7590735470806, "force_calls": 64}
+{"key": "CHO2-f92468da", "status": "ok", "energy_ev": -5146.478312618121, "g_ev": {"1000.0": -5148.706421379213}, "multiplicity": 2, "lowest_cm": 344.95080121009397, "force_calls": 32}
+{"key": "CO-72c368ed", "status": "ok", "energy_ev": -3084.1135151948333, "g_ev": {"1000.0": -3086.0867022111997}, "multiplicity": 1, "lowest_cm": 2254.7851414258894, "force_calls": 15}
+{"key": "CO2-9d2ea55c", "status": "ok", "energy_ev": -5132.729884253045, "g_ev": {"1000.0": -5134.801489375579}, "multiplicity": 1, "lowest_cm": 702.4229409224833, "force_calls": 22}
+{"key": "H-34ba85c0", "status": "ok", "energy_ev": -13.445582266441038, "g_ev": {"1000.0": -14.67868917002955}, "multiplicity": 2, "lowest_cm": 0.0, "force_calls": 6}
+{"key": "H2-212475fb", "status": "ok", "energy_ev": -31.58906134498388, "g_ev": {"1000.0": -32.75847567717764}, "multiplicity": 1, "lowest_cm": 4889.979312560972, "force_calls": 14}
+{"key": "H2O-2ebfe80f", "status": "ok", "energy_ev": -2079.8641355630652, "g_ev": {"1000.0": -2081.39038210132}, "multiplicity": 1, "lowest_cm": 1566.223930089654, "force_calls": 22}

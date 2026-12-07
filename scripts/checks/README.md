@@ -235,3 +235,60 @@ Prints one line per engine and writes
 PYTHONPATH=src .venv/bin/python scripts/checks/saddle_geometry.py \
   --system hcho_nh3 --reaction R006
 ```
+
+## dft_open_shell.py
+
+Unrestricted wB97M-V/def2-TZVPD single points with `BrokenSym 1,1` on the
+saddle and products of chosen reactions (each engine that confirmed them):
+ORCA converges the triplet, flips one spin and converges the
+broken-symmetry singlet. Rows (triplet and BS energies, both <S^2>, the
+Yamaguchi-projected energy) in
+`results/dft_open_shell/<system>/<engine>/points.jsonl`; summary in
+`data/<system>/checks/dft_open_shell.csv`. `lowest_dft_rows` is the one
+rule every later DFT number uses: the closed-shell energy, or the
+broken-symmetry one where lower.
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/checks/dft_open_shell.py \
+  --system cpd_ma --reaction R001
+```
+
+## dft_networks.py
+
+Writes one DFT twin per engine (PLAN D24) to
+`results/refine/<system>/dft_<engine>/`: the engine's refine records with
+every electronic energy replaced by the DFT single point on the same
+geometry, the engine's own G - E kept. Rank the twins like any engine.
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/checks/dft_networks.py
+PYTHONPATH=src .venv/bin/python -m nrnet.cli rank --system hcooh --engine dft_uma
+```
+
+## network_compare.py
+
+Reads the ranks of every engine and twin and writes, per system,
+`network_yields.csv` (R4 yields after one hour), `network_agreement.csv`
+(engine against twin; twin against the UMA twin), `network_rankers.csv`
+(R0-R3 against R4 on each twin), `network_swap.csv` (twin with the
+engine's barriers or reaction energies) and `network_noise.csv` (Gaussian
+noise on the twin's barriers, 200 seeded draws per level) to
+`data/<system>/checks/`. About one minute per system.
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/checks/network_compare.py
+```
+
+## ccsdt_single_points.py
+
+DLPNO-CCSD(T)/def2-TZVPP (TightPNO) single points on the saddle and
+reacting molecules of eight known steps (PLAN D25), on UMA's structures
+(MACE's where UMA has no confirmed saddle). Rows in
+`results/ccsdt_sp/<system>/<engine>/points.jsonl` with the T1 diagnostic;
+summary in `data/benchmark/ccsdt_compare.csv`. The 20-atom cpd_ma jobs
+need an OpenMPI built with Fortran support (without it, ORCA stops in
+Startup on them), and take about one hour each on four processes.
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/checks/ccsdt_single_points.py
+```

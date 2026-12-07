@@ -19,6 +19,7 @@ from nrnet.assemble import (
     species_free_energies,
     state_free_energy,
     state_id,
+    stereo_side,
 )
 from nrnet.nanoreactor.candidates import Candidate, CandidateSet
 from nrnet.refine import STATUS_OK
@@ -247,3 +248,20 @@ def test_build_engine_network(
     assert len(graph.edges) == 2
     assert (src, state_id(("C", "S"))) in graph.edges
     assert (state_id(("C", "S")), src) in graph.edges
+
+
+def test_stereo_side_resolves_reacting_keys() -> None:
+    """
+    Verify reacting molecules take their stereo keys and bystanders do not.
+
+    :return: None.
+    :rtype: None
+    """
+    state = ("CO2-9d2ea55c", "C9H8O3-a4746096")
+    reacting = ("C9H8O3-a4746096-se8f7eaae",)
+    assert stereo_side(state, reacting) == (
+        "C9H8O3-a4746096-se8f7eaae",
+        "CO2-9d2ea55c",
+    )
+    assert stereo_side(("A-1", "A-1"), ("A-1-s2",)) == ("A-1", "A-1-s2")
+    assert stereo_side(("A-1",), ("A-1",)) == ("A-1",)

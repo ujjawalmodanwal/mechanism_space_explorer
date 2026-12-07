@@ -1,0 +1,5 @@
+system,reaction_id,engine,s2_bs_ts,s2_bs_products,gain_ts,gain_products,barrier_engine,barrier_dft,barrier_dft_open,reaction_engine,reaction_dft,reaction_dft_open
+cpd_ma,R001,xtb,0.3907,0.8545,-0.92,-8.14,2.07,29.0,28.08,1.44,35.9,27.76
+cpd_ma,R001,uma,0.6565,0.9875,-3.69,-18.9,28.78,31.48,27.79,24.93,42.5,23.6
+cpd_ma,R001,mace,0.6826,0.9977,-4.15,-19.87,29.11,31.92,27.77,25.54,43.37,23.51
+cpd_ma,R001,ani1xnr,0.0,0.992,0.0,-17.5,19.68,20.1,20.1,2.9,36.84,19.33

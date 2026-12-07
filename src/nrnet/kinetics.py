@@ -2,10 +2,12 @@
 Kinetic simulation and Markov master equation analysis for reaction networks.
 
 Constructs rate matrices from reaction network graphs and integrates population
-dynamics over time using scipy LSODA with analytical Jacobians.
+dynamics over time using scipy LSODA with analytical Jacobians, and Radau
+when LSODA exceeds a budget of right-hand-side calls.
 """
 
 from collections.abc import Sequence
+from itertools import count
 from typing import Any
 
 import ase.units as units
@@ -14,15 +16,21 @@ import numpy as np
 import scipy.integrate as integrate
 
 __all__ = [
+    "FALLBACK_METHOD",
+    "MAX_RHS_CALLS",
+    "SolverBudgetExceeded",
     "balance_columns",
     "boltzmann",
     "fill_off_diagonals",
     "integrate_kinetics",
-    "lsoda_options",
     "rate_matrix",
     "simulate",
     "solve_master_equation",
+    "solver_options",
 ]
+
+MAX_RHS_CALLS: int = 50_000
+FALLBACK_METHOD: str = "Radau"
 
 
 def fill_off_diagonals(
@@ -76,8 +84,14 @@ def rate_matrix(graph: nx.DiGraph) -> tuple[np.ndarray, list[str]]:
     return k_mat, states
 
 
-def lsoda_options(
-    rate_matrix_k: np.ndarray, time_eval: np.ndarray
+class SolverBudgetExceeded(RuntimeError):
+    """
+    Raised when a solver needs more right-hand-side calls than allowed.
+    """
+
+
+def solver_options(
+    rate_matrix_k: np.ndarray, time_eval: np.ndarray, method: str
 ) -> dict[str, Any]:
     """
     Build kwargs dictionary for master equation solve_ivp.
@@ -86,11 +100,13 @@ def lsoda_options(
     :type rate_matrix_k: np.ndarray
     :param time_eval: Evaluation time points array.
     :type time_eval: np.ndarray
+    :param method: solve_ivp method name.
+    :type method: str
     :return: Keyword arguments dictionary for solve_ivp.
     :rtype: dict[str, Any]
     """
     return {
-        "method": "LSODA",
+        "method": method,
         "jac": lambda time_val, population_vector: rate_matrix_k,
         "rtol": 1e-8,
         "atol": 1e-20,
@@ -102,9 +118,10 @@ def solve_master_equation(
     rate_matrix_k: np.ndarray,
     initial_populations: np.ndarray,
     time_eval: np.ndarray,
+    method: str = "LSODA",
 ) -> Any:
     """
-    Run scipy solve_ivp on master equation using LSODA.
+    Run scipy solve_ivp on the master equation with a call budget.
 
     :param rate_matrix_k: Transition rate matrix K.
     :type rate_matrix_k: np.ndarray
@@ -112,15 +129,32 @@ def solve_master_equation(
     :type initial_populations: np.ndarray
     :param time_eval: Time points for solution evaluation.
     :type time_eval: np.ndarray
+    :param method: solve_ivp method name.
+    :type method: str
     :return: OdeResult integration outcome.
     :rtype: Any
+    :raises SolverBudgetExceeded: After MAX_RHS_CALLS right-hand sides.
     """
+    calls = count(1)
+
+    def master_equation(
+        time_val: float, population_vector: np.ndarray
+    ) -> np.ndarray:
+        """
+        Right-hand side dp/dt = K p, counting each call.
+        """
+        if next(calls) > MAX_RHS_CALLS:
+            raise SolverBudgetExceeded(
+                f"{method} needed more than {MAX_RHS_CALLS} calls"
+            )
+        return rate_matrix_k @ population_vector
+
     span = (0.0, max(float(np.max(time_eval)), 1e-6))
     return integrate.solve_ivp(
-        lambda time_val, population_vector: rate_matrix_k @ population_vector,
+        master_equation,
         span,
         initial_populations,
-        **lsoda_options(rate_matrix_k, time_eval),
+        **solver_options(rate_matrix_k, time_eval, method),
     )
 
 
@@ -130,7 +164,12 @@ def integrate_kinetics(
     time_eval: np.ndarray,
 ) -> np.ndarray:
     """
-    Integrate master equation using scipy LSODA solver.
+    Integrate the master equation with LSODA, or Radau when LSODA fails.
+
+    LSODA has needed at most 3,649 right-hand sides on the study's
+    networks. On one it has kept going without end, and on another it
+    has stopped with "Unexpected istate"; Radau has finished both. Where
+    both finish they agree within 2e-8.
 
     :param rate_matrix_k: Transition rate matrix K.
     :type rate_matrix_k: np.ndarray
@@ -140,12 +179,23 @@ def integrate_kinetics(
     :type time_eval: np.ndarray
     :return: Transposed populations array of shape (len(times), n_states).
     :rtype: np.ndarray
+    :raises RuntimeError: If Radau also fails.
     """
-    solution = solve_master_equation(
-        rate_matrix_k, initial_populations, time_eval
-    )
+    try:
+        solution = solve_master_equation(
+            rate_matrix_k, initial_populations, time_eval
+        )
+    except SolverBudgetExceeded:
+        solution = None
+    if solution is None or solution.status != 0:
+        solution = solve_master_equation(
+            rate_matrix_k, initial_populations, time_eval, FALLBACK_METHOD
+        )
     if solution.status != 0:
-        raise RuntimeError(f"LSODA integration failed: {solution.message}")
+        raise RuntimeError(
+            f"LSODA and {FALLBACK_METHOD} integration failed: "
+            f"{solution.message}"
+        )
     return solution.y.T
 
 

@@ -7,11 +7,12 @@ the reacting molecules only, because bystanders add the same G to both ends.
 
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import networkx as nx
 
+from nrnet.chem import connectivity_key
 from nrnet.nanoreactor.candidates import Candidate, CandidateSet
 from nrnet.network import ReactionBarrier, build_network
 from nrnet.refine import STATUS_OK
@@ -35,6 +36,8 @@ __all__ = [
     "species_free_energies",
     "state_free_energy",
     "state_id",
+    "stereo_side",
+    "with_stereo_states",
 ]
 
 STATE_SEPARATOR: str = " + "
@@ -302,6 +305,48 @@ def collect_state_energies(
     return state_g_ev
 
 
+def stereo_side(
+    state: Sequence[str], reacting: Sequence[str]
+) -> tuple[str, ...]:
+    """
+    Give the reacting molecules of one state side their stereo keys.
+
+    MD states carry connectivity keys only (D12); the reacting molecules
+    carry stereo keys, and refine stores species under those. Each
+    reacting key replaces one state key with the same connectivity, so
+    endo and exo adducts become two states. Bystanders keep their keys.
+
+    :param state: Whole-box state keys of one side.
+    :type state: Sequence[str]
+    :param reacting: Stereo keys of the reacting molecules on that side.
+    :type reacting: Sequence[str]
+    :return: Sorted state keys with stereo keys for the reacting molecules.
+    :rtype: tuple[str, ...]
+    """
+    keys = list(state)
+    for key in reacting:
+        plain = connectivity_key(key)
+        if key not in keys and plain in keys:
+            keys[keys.index(plain)] = key
+    return tuple(sorted(keys))
+
+
+def with_stereo_states(candidate: Candidate) -> Candidate:
+    """
+    Copy a candidate with stereo keys on both state sides.
+
+    :param candidate: Frozen candidate reaction.
+    :type candidate: Candidate
+    :return: The same reaction between stereo-resolved states.
+    :rtype: Candidate
+    """
+    return replace(
+        candidate,
+        state_a=stereo_side(candidate.state_a, candidate.reactant_keys),
+        state_b=stereo_side(candidate.state_b, candidate.product_keys),
+    )
+
+
 def assemble_inputs(
     candidate_set: CandidateSet,
     paths: RefinePaths,
@@ -323,8 +368,11 @@ def assemble_inputs(
     species_rows = latest_rows(paths.species_jsonl, "key")
     reaction_rows = latest_rows(paths.reactions_jsonl, "reaction_id")
     species_g = species_free_energies(species_rows, temperature_k)
+    candidates = [
+        with_stereo_states(candidate) for candidate in candidate_set.candidates
+    ]
     barriers, kept, dropped = evaluate_candidates(
-        candidate_set.candidates, reaction_rows, species_g, temperature_k
+        candidates, reaction_rows, species_g, temperature_k
     )
     state_g_ev = collect_state_energies(
         candidate_set.reactant_state, kept, species_g

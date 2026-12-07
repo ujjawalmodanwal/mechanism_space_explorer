@@ -1,8 +1,8 @@
 system,reaction_id,literature_name,engine,reactants,products,barrier_engine,barrier_dft,reverse_engine,reverse_dft,reaction_engine,reaction_dft,dft_fmax_ev_a,barrier_error,reverse_error,reaction_error,dg_barrier_engine_298.15,dg_barrier_dft_298.15,dg_barrier_engine_493.15,dg_barrier_dft_493.15,path_status,path_keep_going,path_dft_points,saddle_sp_best,saddle_sp_engine,path_peak_dft,peak_above_saddle,peak_offset_frames,bound_best,bound_engine
-cpd_ma,R001,,xtb,C4H2O3-f06c3bf6+C5H6-bc699a22,C9H8O3-b612fae5-sff04fa47,2.07,29.0,0.63,-6.91,1.44,35.9,1.795584198786392,-26.93,7.54,-34.46,15.7,42.64,24.26,51.2,,False,0,29.56,xtb,,,,,
-cpd_ma,R001,,uma,C4H2O3-f06c3bf6+C5H6-bc699a22,C9H8O3-b612fae5-sff04fa47,28.78,31.48,3.85,-11.03,24.93,42.5,1.8865792774971617,-2.7,14.88,-17.57,41.34,44.04,49.78,52.48,,False,0,29.56,xtb,,,,,
-cpd_ma,R001,,mace,C4H2O3-f06c3bf6+C5H6-bc699a22,C9H8O3-b612fae5-sff04fa47,29.11,31.92,3.57,-11.46,25.54,43.37,1.8715555301142204,-2.81,15.03,-17.83,41.62,44.43,50.08,52.89,,False,0,29.56,xtb,,,,,
-cpd_ma,R001,,ani1xnr,C4H2O3-f06c3bf6+C5H6-bc699a22,C9H8O3-b612fae5-sff04fa47,19.68,20.1,16.78,-16.73,2.9,36.84,3.265669858740765,-0.42,33.51,-33.94,34.06,34.48,42.66,43.08,,False,0,29.56,xtb,,,,,
+cpd_ma,R001,,xtb,C4H2O3-f06c3bf6+C5H6-bc699a22,C9H8O3-b612fae5-sff04fa47,2.07,28.08,0.63,0.32,1.44,27.76,1.795584198786392,-26.01,0.31,-26.32,15.7,41.72,24.26,50.28,,False,0,27.77,mace,,,,,
+cpd_ma,R001,,uma,C4H2O3-f06c3bf6+C5H6-bc699a22,C9H8O3-b612fae5-sff04fa47,28.78,27.79,3.85,4.18,24.93,23.6,1.8865792774971617,0.99,-0.33,1.33,41.34,40.35,49.78,48.79,,False,0,27.77,mace,,,,,
+cpd_ma,R001,,mace,C4H2O3-f06c3bf6+C5H6-bc699a22,C9H8O3-b612fae5-sff04fa47,29.11,27.77,3.57,4.26,25.54,23.51,1.8715555301142204,1.34,-0.69,2.03,41.62,40.28,50.08,48.74,,False,0,27.77,mace,,,,,
+cpd_ma,R001,,ani1xnr,C4H2O3-f06c3bf6+C5H6-bc699a22,C9H8O3-b612fae5-sff04fa47,19.68,20.1,16.78,0.77,2.9,19.33,3.265669858740765,-0.42,16.01,-16.43,34.06,34.48,42.66,43.08,,False,0,27.77,mace,,,,,
 cpd_ma,R002,,ani1xnr,C4H2O3-f06c3bf6+C5H6-bc699a22,C9H8O3-b612fae5-sb0e5d3d4,20.82,19.11,19.26,-28.46,1.56,47.57,3.113735491595432,1.71,47.72,-46.01,35.11,33.4,43.62,41.91,,False,0,30.68,ani1xnr,,,,,
 cpd_ma,R005,,xtb,C9H8O3-67e0ac86-sc6c4eb2e,C9H8O3-c9b7f15e-sf068c458,19.67,39.92,25.58,47.27,-5.91,-7.36,1.003710529170434,-20.25,-21.69,1.45,19.72,39.98,21.06,41.31,,False,0,40.66,uma,,,,,
 cpd_ma,R005,,aimnet,C9H8O3-67e0ac86-sc6c4eb2e,C9H8O3-c9b7f15e-sf068c458,45.25,45.4,52.1,52.02,-6.85,-6.63,1.5938416897731718,-0.15,0.08,-0.22,44.58,44.73,45.8,45.95,,False,0,40.66,uma,,,,,

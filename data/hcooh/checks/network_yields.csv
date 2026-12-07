@@ -1,0 +1,28 @@
+network,temperature_k,state,yield
+xtb,1000.0,CO2-9d2ea55c + H2-212475fb,1.0
+xtb,1000.0,unreacted,0.0
+aimnet,1000.0,CO-72c368ed + H2O-2ebfe80f,0.2833
+aimnet,1000.0,CO2-9d2ea55c + H2-212475fb,0.2218
+aimnet,1000.0,unreacted,0.495
+uma,1000.0,CO-72c368ed + H2O-2ebfe80f,0.9249
+uma,1000.0,CO2-9d2ea55c + H2-212475fb,0.0751
+uma,1000.0,unreacted,0.0
+mace,1000.0,CO-72c368ed + H2O-2ebfe80f,0.9009
+mace,1000.0,CO2-9d2ea55c + H2-212475fb,0.0991
+mace,1000.0,unreacted,0.0
+ani1xnr,1000.0,CO-72c368ed + H2O-2ebfe80f,0.9993
+ani1xnr,1000.0,unreacted,0.0
+dft_xtb,1000.0,CO-72c368ed + H2O-2ebfe80f,0.895
+dft_xtb,1000.0,CO2-9d2ea55c + H2-212475fb,0.105
+dft_xtb,1000.0,unreacted,0.0
+dft_aimnet,1000.0,CO-72c368ed + H2O-2ebfe80f,0.8606
+dft_aimnet,1000.0,CO2-9d2ea55c + H2-212475fb,0.1392
+dft_aimnet,1000.0,unreacted,0.0002
+dft_uma,1000.0,CO-72c368ed + H2O-2ebfe80f,0.9008
+dft_uma,1000.0,CO2-9d2ea55c + H2-212475fb,0.0992
+dft_uma,1000.0,unreacted,0.0
+dft_mace,1000.0,CO-72c368ed + H2O-2ebfe80f,0.8722
+dft_mace,1000.0,CO2-9d2ea55c + H2-212475fb,0.1278
+dft_mace,1000.0,unreacted,0.0
+dft_ani1xnr,1000.0,CO-72c368ed + H2O-2ebfe80f,0.9999
+dft_ani1xnr,1000.0,unreacted,0.0

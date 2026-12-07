@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 import scipy.linalg as linalg
 
+from nrnet import kinetics
 from nrnet.kinetics import boltzmann, rate_matrix, simulate
 
 
@@ -105,7 +106,33 @@ def test_simulate_failure_raises(
     """
     monkeypatch.setattr(
         "nrnet.kinetics.solve_master_equation",
-        lambda rate_matrix_k, init_y, eval_t: failure_mock_result(),
+        lambda *args: failure_mock_result(),
     )
-    with pytest.raises(RuntimeError, match="LSODA integration failed"):
+    with pytest.raises(RuntimeError, match="integration failed"):
         simulate(toy_network, "R", [1.0])
+
+
+def test_simulate_falls_back_to_radau(
+    monkeypatch: pytest.MonkeyPatch, toy_network: nx.DiGraph
+) -> None:
+    """
+    Verify a stalled LSODA run is repeated with Radau, same populations.
+
+    :param monkeypatch: Pytest monkeypatch fixture.
+    :type monkeypatch: pytest.MonkeyPatch
+    :param toy_network: Worked toy reaction network graph.
+    :type toy_network: nx.DiGraph
+    :return: None.
+    :rtype: None
+    """
+    expected = simulate(toy_network, "R", [3600.0])
+    real_solve = kinetics.solve_master_equation
+
+    def stalled_lsoda(*args: object, **kwargs: object) -> object:
+        if len(args) < 4 and "method" not in kwargs:
+            raise kinetics.SolverBudgetExceeded("LSODA stalled")
+        return real_solve(*args, **kwargs)
+
+    monkeypatch.setattr("nrnet.kinetics.solve_master_equation", stalled_lsoda)
+    result = simulate(toy_network, "R", [3600.0])
+    assert np.allclose(result, expected, atol=1e-7)

@@ -27,7 +27,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from dft_single_points import DEFAULT_ENGINES, DEFAULT_SYSTEMS, points_path
+from dft_open_shell import lowest_dft_rows
+from dft_single_points import DEFAULT_ENGINES, DEFAULT_SYSTEMS
 
 from nrnet.store import latest_rows, make_refine_paths
 from nrnet.ts_search import TSStatus
@@ -65,7 +66,8 @@ class EngineData:
 
     :param reactions: Latest refine row per reaction id.
     :param species: Latest ok refine row per species key.
-    :param dft: Latest DFT row per uid (``ts:R001``, ``species:<key>``).
+    :param dft: Latest DFT row per uid (``ts:R001``, ``species:<key>``),
+        open-shell energy where lower (dft_open_shell.lowest_dft_rows).
     :param paths: Latest IRC row per reaction id.
     :param path_dft: DFT energy (eV) per frame index, per reaction id.
     """
@@ -106,7 +108,7 @@ def load_engine_data(results_dir: Path, system: str, engine: str) -> EngineData:
             for key, row in jsonl_rows(refine.species_jsonl, "key").items()
             if row["status"] == "ok"
         },
-        dft=jsonl_rows(points_path(results_dir, system, engine), "uid"),
+        dft=lowest_dft_rows(results_dir, system, engine),
         paths=jsonl_rows(
             results_dir / "irc" / system / engine / "paths.jsonl",
             "reaction_id",

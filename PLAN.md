@@ -323,6 +323,30 @@ check. Publishing still needs your yes (section 10).
   Scripts: scripts/checks/dft_single_points.py, ml_irc.py,
   dft_path_points.py. Outputs: results/dft_sp, results/irc,
   results/dft_path; ORCA files in runs/.
+- **D24. The networks are built from the stored data, one DFT twin per
+  engine** (2026-12-03, user decision). The planned new event detection
+  and the frame-based saddle search (REPORT next steps 1-2) are dropped.
+  Study A ("does the network change with the engine?") runs on the 65
+  frozen reactions. Each engine X gets a twin network dft_X: X's
+  confirmed reactions and stored shapes, with every electronic energy
+  replaced by the D23 single point and X's own G - E kept. X against
+  dft_X differs only in energies; dft_X against dft_uma differs only in
+  which reactions were confirmed and their shapes. Where the open-shell
+  check has run (cpd_ma R001), the lower of the closed- and open-shell
+  DFT energies is used. Scripts: scripts/checks/dft_networks.py (writes
+  results/refine/<system>/dft_<engine>/), `nrnet rank`, and
+  scripts/checks/network_compare.py (E2, E3 and E5 tables in
+  data/<system>/checks/network_*.csv).
+- **D25. Study B: coupled-cluster single points on known steps**
+  (2026-12-03, user decision). DLPNO-CCSD(T)/def2-TZVPP, TightPNO, on
+  UMA's stored structures (MACE's when UMA has no confirmed saddle) for
+  eight known steps: HCOOH decarboxylation and dehydration, the
+  water-assisted decarboxylation, HCHO + NH3 to aminomethanol,
+  aminomethanol dehydration, HCHO to CO + H2, and the Diels-Alder endo
+  and exo additions. The reference does not share OMol25's functional,
+  so it also tests UMA and MACE. Script:
+  scripts/checks/ccsdt_single_points.py; summary
+  data/benchmark/ccsdt_compare.csv.
 
 ## 4. The pipeline, end to end (example: HCHO + NH3)
 

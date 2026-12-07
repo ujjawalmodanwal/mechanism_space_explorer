@@ -1,0 +1,2 @@
+{"temperature_k": 298.15, "source": "CH2O-021b6208 + H3N-1414a4ee", "states": 5, "reactions": 4, "clamped": 0, "barrierless": 2, "dropped": {"no_ts": 8, "species_not_ok": 1}}
+{"temperature_k": 600.0, "source": "CH2O-021b6208 + H3N-1414a4ee", "states": 5, "reactions": 4, "clamped": 0, "barrierless": 2, "dropped": {"no_ts": 8, "species_not_ok": 1}}

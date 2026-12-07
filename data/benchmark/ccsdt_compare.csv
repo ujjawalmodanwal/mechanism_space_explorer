@@ -1,0 +1,41 @@
+system,reaction_id,name,structures,barrier_ccsdt,reaction_ccsdt,barrier_dft,reaction_dft,t1_max,engine,barrier_engine,reaction_engine,barrier_dft_own
+hcooh,R001,HCOOH decarboxylation,uma,75.98,1.87,73.93,3.09,0.020183137,xtb,72.05,-5.1,75.97
+hcooh,R001,HCOOH decarboxylation,uma,75.98,1.87,73.93,3.09,0.020183137,aimnet,82.85,2.05,80.19
+hcooh,R001,HCOOH decarboxylation,uma,75.98,1.87,73.93,3.09,0.020183137,uma,74.53,3.09,73.93
+hcooh,R001,HCOOH decarboxylation,uma,75.98,1.87,73.93,3.09,0.020183137,mace,74.68,3.15,73.96
+hcooh,R001,HCOOH decarboxylation,uma,75.98,1.87,73.93,3.09,0.020183137,ani1xnr,68.48,-13.38,88.75
+hcooh,R002,HCOOH dehydration,uma,72.88,7.9,71.72,10.95,0.020335635,xtb,82.41,56.86,72.29
+hcooh,R002,HCOOH dehydration,uma,72.88,7.9,71.72,10.95,0.020335635,aimnet,86.52,9.7,80.73
+hcooh,R002,HCOOH dehydration,uma,72.88,7.9,71.72,10.95,0.020335635,uma,71.72,10.96,71.72
+hcooh,R002,HCOOH dehydration,uma,72.88,7.9,71.72,10.95,0.020335635,mace,71.89,10.92,71.74
+hcooh,R002,HCOOH dehydration,uma,72.88,7.9,71.72,10.95,0.020335635,ani1xnr,55.4,1.12,72.71
+hcooh_h2o,R002,"HCOOH decarboxylation, water-assisted",mace,49.65,1.87,46.89,3.09,0.017743625,xtb,,,
+hcooh_h2o,R002,"HCOOH decarboxylation, water-assisted",mace,49.65,1.87,46.89,3.09,0.017743625,aimnet,,,
+hcooh_h2o,R002,"HCOOH decarboxylation, water-assisted",mace,49.65,1.87,46.89,3.09,0.017743625,uma,,,
+hcooh_h2o,R002,"HCOOH decarboxylation, water-assisted",mace,49.65,1.87,46.89,3.09,0.017743625,mace,46.93,3.15,46.89
+hcooh_h2o,R002,"HCOOH decarboxylation, water-assisted",mace,49.65,1.87,46.89,3.09,0.017743625,ani1xnr,,,
+hcho_nh3,R004,HCHO + NH3 to aminomethanol,uma,30.42,-14.16,27.21,-15.72,0.015305977,xtb,16.03,-33.22,27.24
+hcho_nh3,R004,HCHO + NH3 to aminomethanol,uma,30.42,-14.16,27.21,-15.72,0.015305977,aimnet,32.28,-13.17,27.41
+hcho_nh3,R004,HCHO + NH3 to aminomethanol,uma,30.42,-14.16,27.21,-15.72,0.015305977,uma,27.17,-15.72,27.21
+hcho_nh3,R004,HCHO + NH3 to aminomethanol,uma,30.42,-14.16,27.21,-15.72,0.015305977,mace,27.55,-15.62,27.21
+hcho_nh3,R004,HCHO + NH3 to aminomethanol,uma,30.42,-14.16,27.21,-15.72,0.015305977,ani1xnr,43.47,10.74,25.58
+hcho_nh3,R013,aminomethanol dehydration,uma,60.89,14.85,59.71,17.08,0.01758101,xtb,66.4,30.58,60.94
+hcho_nh3,R013,aminomethanol dehydration,uma,60.89,14.85,59.71,17.08,0.01758101,aimnet,60.97,16.08,65.32
+hcho_nh3,R013,aminomethanol dehydration,uma,60.89,14.85,59.71,17.08,0.01758101,uma,59.78,17.09,59.71
+hcho_nh3,R013,aminomethanol dehydration,uma,60.89,14.85,59.71,17.08,0.01758101,mace,59.79,17.01,59.71
+hcho_nh3,R013,aminomethanol dehydration,uma,60.89,14.85,59.71,17.08,0.01758101,ani1xnr,47.3,-0.01,62.25
+hcho_nh3,R006,HCHO to CO + H2,uma,87.27,4.1,86.95,5.54,0.021914922,xtb,73.03,44.62,88.25
+hcho_nh3,R006,HCHO to CO + H2,uma,87.27,4.1,86.95,5.54,0.021914922,aimnet,103.79,6.35,119.99
+hcho_nh3,R006,HCHO to CO + H2,uma,87.27,4.1,86.95,5.54,0.021914922,uma,86.67,5.55,86.95
+hcho_nh3,R006,HCHO to CO + H2,uma,87.27,4.1,86.95,5.54,0.021914922,mace,86.33,5.65,86.91
+hcho_nh3,R006,HCHO to CO + H2,uma,87.27,4.1,86.95,5.54,0.021914922,ani1xnr,78.46,10.9,123.89
+cpd_ma,R038,Diels-Alder endo,uma,7.44,-32.59,7.41,-33.08,0.015983939,xtb,-6.65,-54.55,5.81
+cpd_ma,R038,Diels-Alder endo,uma,7.44,-32.59,7.41,-33.08,0.015983939,aimnet,14.32,-29.14,8.62
+cpd_ma,R038,Diels-Alder endo,uma,7.44,-32.59,7.41,-33.08,0.015983939,uma,8.09,-33.03,7.41
+cpd_ma,R038,Diels-Alder endo,uma,7.44,-32.59,7.41,-33.08,0.015983939,mace,7.8,-32.89,7.37
+cpd_ma,R038,Diels-Alder endo,uma,7.44,-32.59,7.41,-33.08,0.015983939,ani1xnr,,,
+cpd_ma,R008,Diels-Alder exo,uma,9.5,-32.98,9.55,-33.39,0.015983939,xtb,-4.05,-54.68,8.02
+cpd_ma,R008,Diels-Alder exo,uma,9.5,-32.98,9.55,-33.39,0.015983939,aimnet,14.07,-31.07,9.74
+cpd_ma,R008,Diels-Alder exo,uma,9.5,-32.98,9.55,-33.39,0.015983939,uma,10.21,-33.45,9.55
+cpd_ma,R008,Diels-Alder exo,uma,9.5,-32.98,9.55,-33.39,0.015983939,mace,9.29,-33.48,9.54
+cpd_ma,R008,Diels-Alder exo,uma,9.5,-32.98,9.55,-33.39,0.015983939,ani1xnr,,,
