@@ -89,7 +89,7 @@ def open_shell_path(results_dir: Path, system: str, engine: str) -> Path:
 
 
 def lowest_dft_rows(
-    results_dir: Path, system: str, engine: str
+    results_dir: Path, system: str, engine: str, label: str = "dft_sp"
 ) -> dict[str, dict[str, Any]]:
     """
     Closed-shell DFT rows, with the broken-symmetry energy where lower.
@@ -104,11 +104,17 @@ def lowest_dft_rows(
     :type system: str
     :param engine: Engine whose structures were computed.
     :type engine: str
+    :param label: Points folder; open-shell rows apply only to dft_sp.
+    :type label: str
     :return: Latest row per uid (``ts:<id>`` or ``species:<key>``).
     :rtype: dict[str, dict[str, Any]]
     """
-    closed = latest_rows(points_path(results_dir, system, engine), "uid")
-    opened = latest_rows(open_shell_path(results_dir, system, engine), "uid")
+    closed = latest_rows(points_path(results_dir, system, engine, label), "uid")
+    opened = (
+        latest_rows(open_shell_path(results_dir, system, engine), "uid")
+        if label == "dft_sp"
+        else {}
+    )
     rows: dict[str, dict[str, Any]] = {}
     for uid, row in closed.items():
         bs = opened.get(uid, {})

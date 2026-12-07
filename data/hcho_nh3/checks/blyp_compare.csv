@@ -1,0 +1,5 @@
+system,reaction_id,literature_name,engine,reactants,products,barrier_engine,barrier_dft,reverse_engine,reverse_dft,reaction_engine,reaction_dft,dft_fmax_ev_a,barrier_error,reverse_error,reaction_error,dg_barrier_engine_298.15,dg_barrier_dft_298.15,dg_barrier_engine_600.0,dg_barrier_dft_600.0,path_status,path_keep_going,path_dft_points,saddle_sp_best,saddle_sp_engine
+hcho_nh3,R004,,ani1xnr,CH2O-021b6208+H3N-1414a4ee,CH5NO-cfd9fd04,43.47,29.26,32.73,37.25,10.74,-7.99,1.6751719960554003,14.21,-4.52,18.73,55.71,41.5,67.85,53.64,ok,False,1,29.26,ani1xnr
+hcho_nh3,R006,,ani1xnr,CH2O-021b6208,CO-72c368ed+H2-212475fb,78.46,109.06,67.56,102.75,10.9,6.31,5.79994600944182,-30.6,-35.19,4.59,72.59,103.19,71.73,102.33,ok,False,1,109.06,ani1xnr
+hcho_nh3,R009,,ani1xnr,CH2O-63452dc2+H3N-1414a4ee,CH5NO-cfd9fd04,,,48.22,71.33,,,1.04707776151743,,-23.11,,,,,,ok,True,1,,ani1xnr
+hcho_nh3,R013,aminomethanol_dehydration,ani1xnr,CH5NO-cfd9fd04,CH3N-109a8232+H2O-2ebfe80f,47.3,54.69,47.31,43.72,-0.01,10.98,1.2905194595003295,-7.39,3.59,-10.99,41.04,48.43,41.01,48.39,ok,False,1,54.69,ani1xnr

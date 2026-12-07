@@ -1,0 +1,9 @@
+system,temperature_k,parent,radicals,dg0_kcal,k_hom_max_per_s,events_per_hour_max,fastest_step,fastest_barrier_kcal,k_mol_per_s,ratio_max
+hcooh,1000.0,CH2O2-2a71d22e,CHO2-063d45b9 + H-34ba85c0,81.2,3.09e-08,1.11e-04,R002,63.28,3.09e-01,1.0e-07
+hcooh,1000.0,CH2O2-2a71d22e,CHO2-f92468da + H-34ba85c0,67.9,2.51e-05,9.04e-02,R002,63.28,3.09e-01,8.1e-05
+hcooh_h2o,1000.0,CH2O2-2a71d22e,CHO2-063d45b9 + H-34ba85c0,81.2,3.14e-08,1.13e-04,R003,63.26,3.12e-01,1.0e-07
+hcooh_h2o,1000.0,CH2O2-2a71d22e,CHO2-f92468da + H-34ba85c0,67.9,2.53e-05,9.10e-02,R003,63.26,3.12e-01,8.1e-05
+hcho_nh3,298.15,CH2O-021b6208,CHO-5e7af12d + H-34ba85c0,79.1,3.07e-48,1.11e-44,R004,39.21,1.13e-16,2.7e-32
+hcho_nh3,600.0,CH2O-021b6208,CHO-5e7af12d + H-34ba85c0,70.4,5.24e-16,1.89e-12,R004,51.42,2.33e-06,2.2e-10
+hcho_nh3,298.15,H3N-1414a4ee,H-34ba85c0 + H2N-7076b15f,98.5,1.96e-62,7.07e-59,R004,39.21,1.13e-16,1.7e-46
+hcho_nh3,600.0,H3N-1414a4ee,H-34ba85c0 + H2N-7076b15f,89.8,4.26e-23,1.53e-19,R004,51.42,2.33e-06,1.8e-17

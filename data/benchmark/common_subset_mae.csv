@@ -1,0 +1,10 @@
+set,engine,n_reactions,mae_kcal,ci_low_kcal,ci_high_kcal,reactions
+all five,xtb,10,7.25,4.6,9.94,cpd_ma:R027 hcho_nh3:R004 hcho_nh3:R006 hcho_nh3:R013 hcooh:R001 hcooh:R002 hcooh_h2o:R001 hcooh_h2o:R003 hcooh_h2o:R008 hcooh_h2o:R010
+all five,uma,10,0.17,0.04,0.32,cpd_ma:R027 hcho_nh3:R004 hcho_nh3:R006 hcho_nh3:R013 hcooh:R001 hcooh:R002 hcooh_h2o:R001 hcooh_h2o:R003 hcooh_h2o:R008 hcooh_h2o:R010
+all five,mace,10,0.34,0.2,0.49,cpd_ma:R027 hcho_nh3:R004 hcho_nh3:R006 hcho_nh3:R013 hcooh:R001 hcooh:R002 hcooh_h2o:R001 hcooh_h2o:R003 hcooh_h2o:R008 hcooh_h2o:R010
+all five,aimnet,10,5.23,2.92,8.13,cpd_ma:R027 hcho_nh3:R004 hcho_nh3:R006 hcho_nh3:R013 hcooh:R001 hcooh:R002 hcooh_h2o:R001 hcooh_h2o:R003 hcooh_h2o:R008 hcooh_h2o:R010
+all five,ani1xnr,10,16.19,10.12,23.94,cpd_ma:R027 hcho_nh3:R004 hcho_nh3:R006 hcho_nh3:R013 hcooh:R001 hcooh:R002 hcooh_h2o:R001 hcooh_h2o:R003 hcooh_h2o:R008 hcooh_h2o:R010
+open-shell four,xtb,17,9.94,6.6,13.61,cpd_ma:R005 cpd_ma:R008 cpd_ma:R027 cpd_ma:R033 cpd_ma:R038 hcho_nh3:R004 hcho_nh3:R006 hcho_nh3:R013 hcooh:R001 hcooh:R002 hcooh:R003 hcooh:R004 hcooh_h2o:R001 hcooh_h2o:R003 hcooh_h2o:R005 hcooh_h2o:R008 hcooh_h2o:R010
+open-shell four,uma,17,0.43,0.2,0.77,cpd_ma:R005 cpd_ma:R008 cpd_ma:R027 cpd_ma:R033 cpd_ma:R038 hcho_nh3:R004 hcho_nh3:R006 hcho_nh3:R013 hcooh:R001 hcooh:R002 hcooh:R003 hcooh:R004 hcooh_h2o:R001 hcooh_h2o:R003 hcooh_h2o:R005 hcooh_h2o:R008 hcooh_h2o:R010
+open-shell four,mace,17,0.6,0.34,0.93,cpd_ma:R005 cpd_ma:R008 cpd_ma:R027 cpd_ma:R033 cpd_ma:R038 hcho_nh3:R004 hcho_nh3:R006 hcho_nh3:R013 hcooh:R001 hcooh:R002 hcooh:R003 hcooh:R004 hcooh_h2o:R001 hcooh_h2o:R003 hcooh_h2o:R005 hcooh_h2o:R008 hcooh_h2o:R010
+open-shell four,aimnet,17,4.89,3.39,6.79,cpd_ma:R005 cpd_ma:R008 cpd_ma:R027 cpd_ma:R033 cpd_ma:R038 hcho_nh3:R004 hcho_nh3:R006 hcho_nh3:R013 hcooh:R001 hcooh:R002 hcooh:R003 hcooh:R004 hcooh_h2o:R001 hcooh_h2o:R003 hcooh_h2o:R005 hcooh_h2o:R008 hcooh_h2o:R010

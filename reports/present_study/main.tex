@@ -1,4 +1,5 @@
-% Present study and future efforts, Mechanism Space Explorer.
+% Mechanism Space Explorer: does replacing DFT with an MLIP change what a
+% nanoreactor finds?
 % Build: tectonic main.tex   (figures: scripts/report/report_figures.py)
 \documentclass[11pt]{article}
 
@@ -32,10 +33,15 @@
 \setlist{itemsep=2pt,topsep=4pt}
 \renewcommand{\arraystretch}{1.15}
 \setlength{\emergencystretch}{2em}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{5}
 
 \title{\vspace{-1.6cm}Would Replacing DFT with a Machine-Learned Potential
-Change What a Nanoreactor Finds?\\[4pt]
-\large Mechanism Space Explorer: the present study and future efforts}
+Change What a Nanoreactor Finds?}
 \author{Ujjawal Modanwal}
 \date{7 December 2026}
 
@@ -43,136 +49,94 @@ Change What a Nanoreactor Finds?\\[4pt]
 \maketitle
 
 \begin{abstract}
-\noindent Nanoreactor simulations have been used to discover chemical
-reactions without a predefined reaction coordinate. A nanoreactor has been
-a molecular dynamics simulation in which confined molecules have been
-driven over reaction barriers. The reactions have thus emerged from the
-dynamics alone. Each elementary step found in this way has then required
-an accurate energy. Density functional theory (DFT) has usually supplied
-these energies, at a high computational cost. Machine-learned interatomic
-potentials have promised similar accuracy at a small fraction of that
-cost. Such a potential has been a regression model, trained on
-quantum-chemical data, that has mapped atomic positions to energies and
-forces. However, it has remained unclear whether replacing DFT with such a
-potential might change the products predicted by a nanoreactor, or the
-pathways to them. In the present study, I have examined this question on
-four gas-phase systems with known chemistry. Two systems have contained
-formic acid, alone and with one water molecule. In both, decarboxylation
-to CO$_2$ + H$_2$ has competed with dehydration to CO + H$_2$O. The third
-system has been formaldehyde with ammonia, which has formed aminomethanol
-and, on dehydration, methanimine. The fourth has been the Diels--Alder
-cycloaddition of cyclopentadiene and maleic anhydride, with its endo and
-exo adducts. I have discovered the reactions once, with biased molecular
-dynamics at the GFN2-xTB level, and have frozen them as one set of 65
-reactions. I have then refined this set with five energy models: the
-semi-empirical GFN2-xTB and four machine-learned potentials, UMA,
-MACE-OMol25, AIMNet2-NSE and ANI-1xnr. I have evaluated every refined
-structure with $\omega$B97M-V DFT energies, and eight known barriers with
-local coupled-cluster theory, DLPNO-CCSD(T). Against DFT, GFN2-xTB has
-placed the CO-forming reactions 39 to 46~\kcal{} too high and has reversed
-the order of the two formic acid channels. UMA and MACE-OMol25 have
-reproduced the DFT barriers with mean absolute errors of 0.25 to
-2.42~\kcal{}. However, both have been trained on data at this same DFT
-level. Against coupled cluster, DFT, UMA and MACE-OMol25 have each
-deviated by 1.3~\kcal{} on average. Finally, I have simulated the product
-yields of every reaction network after one hour. I have compared each
-network with its DFT-rescored counterpart, which has kept the same steps
-and geometries but has taken its electronic energies from DFT. GFN2-xTB
-has changed the main product in four of six cases, whereas UMA has
-preserved it in all six. Future efforts are being made to locate the
-saddle points on the DFT surface itself and to refine the free energies.
+\noindent Nanoreactor simulations discover chemical reactions without a
+predefined reaction coordinate, but every step they find needs an accurate
+energy, usually from density functional theory (DFT). I tested whether
+replacing DFT with a machine-learned interatomic potential changes the
+products a nanoreactor predicts. The test systems were the decarboxylation
+and dehydration of formic acid, alone and with one water molecule; the
+addition of ammonia to formaldehyde and the dehydration of the resulting
+aminomethanol; and the endo and exo Diels--Alder reactions of
+cyclopentadiene with maleic anhydride. One set of 65 reactions, found once
+by GFN2-xTB metadynamics, was refined with GFN2-xTB, UMA, MACE-OMol25,
+AIMNet2-NSE and ANI-1xnr and checked against $\omega$B97M-V and
+DLPNO-CCSD(T). Two results stand out. First, for the best potentials the
+reference, not the model, limits the accuracy: UMA and MACE-OMol25
+reproduce DFT barriers within 0.25 to 2.42~\kcal{} on average, while DFT
+itself deviates from coupled cluster by 1.3~\kcal{} on average and by up
+to 3.2. Second, the accuracy a network needs is set by the gap $\Delta$
+between competing barriers: the main product flips with probability
+$\Phi(-\Delta/\sqrt{2}\sigma)$, so keeping that risk below 5\% requires
+an error $\sigma < \Delta/2.33$. GFN2-xTB changed the main product in four
+of six cases; UMA changed none.
 \end{abstract}
 
 % ---------------------------------------------------------------------
 \section{Introduction}
 
-Nanoreactor simulations have mapped chemical reactivity without a prior
-guess of the products \cite{wang2014,grimme2019,zhang2023}. In such a
-simulation, molecules have been confined to a small volume and driven over
-reaction barriers, either by compression or by a bias potential. Every
-bond that has formed or broken during the trajectory has then been
-recorded as a candidate reaction. Each candidate has required the energies
-of its stable molecules and of its transition state.
+Nanoreactor simulations map chemical reactivity without a prior guess of
+the products \cite{wang2014,grimme2019,zhang2023}. Molecules are confined
+to a small volume and driven over barriers, by compression or by a bias
+potential, and every bond change in the trajectory becomes a candidate
+reaction. Each candidate then needs the energies of its minima and of its
+transition state, and density functional theory (DFT) is the usual source.
+A full DFT treatment of the four systems studied here would take about five
+weeks on the ten-core laptop used for this work.
 
-The transition state has been the configuration of highest energy along
-the minimum-energy path between reactants and products. Mathematically, it
-has corresponded to a first-order saddle point of the potential energy
-surface. The potential energy surface, $E(\mathbf{R})$, has been the
-electronic energy as a function of the nuclear coordinates $\mathbf{R}$,
-within the Born--Oppenheimer approximation. This approximation has
-separated the motion of the electrons from the much slower motion of the
-nuclei. A first-order saddle point has been a stationary point,
-$\nabla E(\mathbf{R}) = \mathbf{0}$, at which the Hessian matrix, with
-elements $H_{ij} = \partial^2 E / \partial R_i\,\partial R_j$, has had
-exactly one negative eigenvalue. The free energy of the transition state
-above the reactants, the activation barrier, has governed the rate of the
-step.
+Machine-learned interatomic potentials (MLIPs) promise near-DFT energies at
+a small fraction of that cost. Models trained on OMol25 approach DFT on
+molecular test sets \cite{omol25,uma,mace}, and data sets such as
+Transition1x add configurations along reaction paths \cite{transition1x}.
+MLIPs also accelerate transition-state searches \cite{marks2026}, and hybrid
+schemes that call DFT only where the model is uncertain cut the number of
+DFT force calls two- to threefold in geometry optimization
+\cite{singh2024}.
 
-Density functional theory (DFT) has been the usual source of these
-energies. In Kohn--Sham DFT, the ground-state energy has been written as a
-functional of the electron density. The approximate exchange--correlation
-functional, which has contained the many-electron effects beyond classical
-electrostatics, has largely determined the accuracy. DFT has described such
-reactions well, but it has cost minutes to hours per structure. A complete
-DFT treatment of my four systems would have taken about five weeks on the
-ten-core laptop available to me.
-
-Machine-learned interatomic potentials (MLIPs) have offered an
-alternative. An MLIP has been a regression model, usually a neural
-network, trained on quantum-chemical energies and forces. It has mapped
-the atomic numbers and positions to the energy $E$, and it has obtained
-the forces as $\mathbf{F} = -\nabla_{\mathbf{R}} E$. Once trained, an MLIP
-has returned an energy in milliseconds to seconds. Recent MLIPs trained on
-the OMol25 data set have approached DFT accuracy on molecular test sets
-\cite{omol25,uma,mace}. They have also accelerated transition-state
-searches \cite{marks2026}. A nanoreactor study might, therefore, be
-shortened from weeks to hours.
-
-However, a low test-set error has not settled whether an MLIP can replace
-DFT in such a study. A nanoreactor has predicted products and the pathways
-that have led to them, not isolated energies. Because a rate constant has
-depended exponentially on its barrier, small errors in two competing
-barriers could reverse the preferred pathway. Errors could also accumulate
-along a pathway of several steps. A potential might therefore perform well
-on single steps and still change the predicted chemistry. I have wanted to
-test this outcome directly. My motive has been practical. I have wanted to
-know when an MLIP can be trusted for this kind of study, and how accurate
-it would need to be.
+A low test-set error, however, does not settle whether an MLIP can replace
+DFT in a nanoreactor study. Such a study predicts products and the paths to
+them, not single energies. Rate constants depend exponentially on barriers,
+so a small error in two competing barriers can reverse the preferred path,
+and errors can accumulate along a path of several steps. I therefore tested
+the predicted chemistry itself, on four small systems with known behavior.
+The work makes three contributions.
+\begin{enumerate}
+\item \textbf{A network-level test.} One frozen set of 65 reactions was
+refined by five energy models, and each model's reaction network was
+compared with a copy rescored by DFT. Zhang et al.\ discovered and refined
+reactions with one method \cite{zhang2023}, and Marks et al.\ scored single
+transition states \cite{marks2026}. Here the reactions stay fixed, only the
+energy model changes, and the score is the product.
+\item \textbf{The reference limit.} Coupled-cluster barriers for eight
+known steps show that the error of DFT itself is as large as the error of
+the best MLIPs against DFT.
+\item \textbf{An accuracy rule.} A closed-form expression reproduces the
+simulated effect of barrier noise wherever one barrier gap decides the
+product. By this rule, a barrier error of about 2~\kcal{}, the level
+reported for the reaction-trained AIMNet2-rxn \cite{aimnet2rxn}, would not
+resolve the Diels--Alder pair studied here, whose gap is 2.0~\kcal{}.
+\end{enumerate}
 
 % ---------------------------------------------------------------------
-\section{Research question}
+\section{Systems, models and workflow}
 
-\begin{center}
-\fbox{\parbox{0.88\linewidth}{\centering\textbf{Would replacing DFT with a
-machine-learned interatomic potential change the products, or the reaction
-pathways to them, predicted by a nanoreactor?}}}
-\end{center}
+I chose four small systems with established chemistry
+(Table~\ref{tab:systems}). Formic acid offers two competing unimolecular
+channels, decarboxylation (HCOOH $\to$ CO$_2$ + H$_2$) and dehydration
+(HCOOH $\to$ CO + H$_2$O); in shock-tube experiments at 1300 to 2000~K,
+dehydration is the main channel \cite{saito2005}. One added water molecule
+allows water-assisted variants of both channels. Formaldehyde with ammonia
+gives aminomethanol (NH$_2$CH$_2$OH), which dehydrates to methanimine
+(CH$_2$NH). Cyclopentadiene (CPD) with maleic anhydride (MA) gives the endo
+and exo Diels--Alder adducts.
 
-\noindent I have divided this question into seven goals. Two goals have
-concerned the construction of the data, and one has concerned the accuracy
-of single steps. Three goals have concerned whole networks, and the last
-one has concerned the computational cost. Table~\ref{tab:goals} in
-Section~\ref{sec:close} has summarized the status of each goal.
-
-% ---------------------------------------------------------------------
-\section{Approach}
-
-I have separated the discovery of reactions from their evaluation.
-Discovery has been stochastic and expensive, so I have performed it only
-once, with GFN2-xTB metadynamics \cite{gfn2,grimme2019}. GFN2-xTB has been
-a semi-empirical extended tight-binding method. In such a method, the
-electronic Hamiltonian has been expressed in a minimal basis of atomic
-orbitals, with parameters fitted to reference data. Metadynamics has been
-an enhanced-sampling technique, in which a history-dependent bias
-potential has been added to the potential energy. The bias has pushed the
-molecules away from structures that they had already visited, and it has
-driven them over barriers within picoseconds. I have then frozen the
-reactions found in these runs. Freezing has meant that the reaction set
-has been fixed once and has been given unchanged to every energy model.
-Here, an energy model has denoted any method that has returned the energy
-and the forces for a given geometry. I had expected one fixed input to
-give a fairer comparison. Any change in the network could then arise only
-from the energy model (Figure~\ref{fig:pipeline}).
+I separated the discovery of reactions from their evaluation
+(Figure~\ref{fig:pipeline}). Discovery is stochastic and costly, so I ran
+it once, with GFN2-xTB metadynamics \cite{gfn2,grimme2019}, and froze what
+it found. Every energy model then refined the same frozen set, so any
+difference between the resulting networks comes from the energy model
+alone. Here an energy model is any method that returns energies and forces
+for a geometry. Appendix~\ref{app:terms} defines the technical terms used
+below.
 
 \begin{figure}[htbp]
 \centering
@@ -194,7 +158,7 @@ from the energy model (Figure~\ref{fig:pipeline}).
 \node[box, right=of rf] (nw) {\textbf{Network, per model}\\master
   equation;\\four simpler rankings};
 \node[box, right=of nw] (evl) {\textbf{Evaluation}\\DFT single points;
-  DFT-rescored networks; coupled cluster};
+  rescored networks; coupled cluster};
 \node[note, above=0.08cm of ev] {short-lived species lost};
 \node[note, above=0.08cm of fr] {two-radical events lost};
 \node[note, below=0.08cm of rf] {saddle points to other minima lost};
@@ -205,37 +169,17 @@ from the energy model (Figure~\ref{fig:pipeline}).
 \draw[arrow] (rf) -- (nw);
 \draw[arrow] (nw) -- (evl);
 \end{tikzpicture}
-\caption{Workflow of the present study. Gray notes: the stage at which
-reactions have been lost, or what a stage has left out
-(Section~\ref{sec:limits}).}
+\caption{Workflow. Gray notes: where reactions are lost, or what a stage
+leaves out (Section~\ref{sec:limits}).}
 \label{fig:pipeline}
 \end{figure}
 
-I have chosen four small systems with established chemistry
-(Table~\ref{tab:systems}). Each system has tested a different kind of
-selectivity. Formic acid has offered two competing unimolecular channels,
-decarboxylation (HCOOH $\to$ CO$_2$ + H$_2$) and dehydration (HCOOH $\to$
-CO + H$_2$O). Formic acid with one water molecule has added water-assisted
-variants of both channels. In such a variant, the water molecule has taken
-part in the transition state and has been regenerated afterwards.
-Formaldehyde with ammonia has offered a sequence of two steps: the
-addition to aminomethanol (NH$_2$CH$_2$OH) and its dehydration to
-methanimine (CH$_2$NH). Cyclopentadiene (CPD) with maleic anhydride (MA)
-has offered the endo and exo Diels--Alder adducts. The Diels--Alder
-reaction has been a concerted [4+2] cycloaddition of a diene and a
-dienophile, which has formed a six-membered ring. In the endo adduct, the
-anhydride ring has been oriented toward the new C=C double bond of the
-bicyclic product, and away from its methylene bridge. In the exo adduct,
-it has been oriented toward the methylene bridge. Each system has had a
-literature result against which the outcome could be compared.
-
 \begin{table}[htbp]
 \centering
-\caption{The four reacting systems. Wall: radius of the confining
-spherical wall. MD runs: the metadynamics runs behind each frozen set.
-$T$: temperatures at which the networks have been evaluated. I have added
-one reaction by hand to HCHO + NH$_3$ and one to CPD + MA, because the
-metadynamics had missed both.}
+\caption{The four systems. Wall: radius of the confining spherical wall.
+MD runs: metadynamics runs behind each frozen set. $T$: temperatures at
+which the networks are evaluated. One reaction was added by hand to HCHO +
+NH$_3$ and one to CPD + MA, because the metadynamics had missed both.}
 \label{tab:systems}
 \small
 \begin{tabular}{@{}llrrrrl@{}}
@@ -253,30 +197,19 @@ CPD + MA & cyclopentadiene and maleic anhydride & 20 & 6.5 & 150 & 38 &
 \end{tabular}
 \end{table}
 
-I have compared five energy models (Table~\ref{tab:engines}). GFN2-xTB has
-served as the fast semi-empirical baseline. UMA and MACE-OMol25 have been
-trained on OMol25, whose reference energies have been computed with
-$\omega$B97M-V/def2-TZVPD \cite{omol25,uma,mace}. $\omega$B97M-V has been a
-range-separated hybrid meta-generalized-gradient functional with the VV10
-nonlocal correlation functional \cite{wb97mv}. The def2-TZVPD basis set has
-been of triple-zeta quality, with polarization and diffuse functions.
-AIMNet2-NSE has been trained on $\omega$B97M data and has treated
-open-shell species explicitly \cite{aimnet2}. ANI-1xnr has been trained on
-configurations from nanoreactor simulations at the BLYP level, and it has
-treated closed-shell species only \cite{ani1xnr,torchani}. A full search
-on the DFT surface has been too costly for my hardware
-(Table~\ref{tab:cost}). I have therefore used DFT at the OMol25 level only
-for single-point energies on the structures of each energy model
-\cite{wb97mv,orca}. A single-point energy has been an energy evaluated at
-a fixed geometry, without any optimization. I have reported each system at
-the temperature of its literature source and, where one has been
-available, at a second, higher temperature.
+The five energy models (Table~\ref{tab:engines}) span three families.
+GFN2-xTB is a semi-empirical tight-binding method. UMA and MACE-OMol25 are
+MLIPs trained on OMol25, whose reference level is
+$\omega$B97M-V/def2-TZVPD \cite{omol25,uma,mace,wb97mv}. AIMNet2-NSE is
+trained on $\omega$B97M data and treats open shells \cite{aimnet2};
+ANI-1xnr is trained on nanoreactor configurations at the BLYP level and
+treats closed shells only \cite{ani1xnr,torchani}. DFT at the OMol25 level,
+run with ORCA 6.1.1, is the reference \cite{wb97mv,orca}.
 
 \begin{table}[htbp]
 \centering
-\caption{The five energy models and the DFT reference. The figures have
-colored each model by its family (blue, orange, aqua) and have given each
-model its own marker shape.}
+\caption{Energy models and the DFT reference. The figures color each model
+by its family (blue, orange, aqua) and give each model its own marker.}
 \label{tab:engines}
 \small
 \begin{tabular}{@{}lllll@{}}
@@ -291,7 +224,7 @@ AIMNet2-NSE & other MLIP (aqua) & $\omega$B97M data & yes &
 aimnet2-nse\_0 \\
 ANI-1xnr & other MLIP (aqua) & nanoreactor data, BLYP & no &
 torchani 2.12 \\
-DFT reference & --- & --- & yes & ORCA 6.1.1, single points \\
+DFT reference & --- & --- & yes & ORCA 6.1.1 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -299,227 +232,154 @@ DFT reference & --- & --- & yes & ORCA 6.1.1, single points \\
 % ---------------------------------------------------------------------
 \section{Methods}
 
-\paragraph{Discovery.} I have run metadynamics with xtb 6.7.1 inside a
-spherical logfermi wall, a confining potential that has risen steeply
-beyond the wall radius (Table~\ref{tab:systems}). I have used a bath
-temperature of 300~K, a time step of 0.5~fs and a saved frame every 5~fs.
-Each run has lasted 10~ps and has started from a frame of an unbiased
-100~ps trajectory. The bias has followed the form introduced by Grimme
+\subsection{Discovery and the frozen set}
+
+I ran metadynamics with xtb 6.7.1 inside a spherical logfermi wall
+(Table~\ref{tab:systems}), with a 300~K bath, a 0.5~fs time step and a
+frame saved every 5~fs. Each run lasted 10~ps and started from a frame of
+an unbiased 100~ps trajectory. The bias followed Grimme's form
 \cite{grimme2019},
 \begin{equation}
 V_{\mathrm{bias}}(\mathbf{R}) = \sum_{i} k_{\mathrm{push}}
 \exp\!\left(-\alpha\,\Delta_i^{2}\right),
 \label{eq:bias}
 \end{equation}
-where $\Delta_i$ has been the root-mean-square deviation (RMSD) between the
-current structure and the $i$-th reference structure stored during the
-run. The pushing strength $k_{\mathrm{push}}$ has set the height of each
-Gaussian term, and $\alpha = 0.7$~bohr$^{-2}$ has set its width. I have
-scaled $k_{\mathrm{push}}$ with the number of atoms. I have taken the
-remaining settings from Zhang et al.~\cite{zhang2023} and
-Grimme~\cite{grimme2019}, and I have then scanned $k_{\mathrm{push}}$. For
-each small system, I have used 600 runs: $k_{\mathrm{push}} = 0.030$ and
-0.035~$E_\mathrm{h}$ per atom, each in six groups of 50 runs. Here,
-$E_\mathrm{h}$ has denoted the hartree, the atomic unit of energy. For
-CPD + MA, I have used 150 runs at three gentler strengths: 0.010, 0.015
-and 0.020~$E_\mathrm{h}$ per atom. Independent groups of runs have found
-the main channels again. For example, the main and the check groups have
-given 44 and 24 decarboxylation events, respectively.
+where $\Delta_i$ is the root-mean-square deviation from the $i$-th stored
+reference structure and $\alpha = 0.7$~bohr$^{-2}$. For each small system I
+used 600 runs, at $k_{\mathrm{push}} = 0.030$ and 0.035~$E_\mathrm{h}$ per
+atom in six groups of 50 each; for CPD + MA, 150 runs at 0.010, 0.015 and
+0.020~$E_\mathrm{h}$ per atom. Independent groups found the main channels
+again, with 44 and 24 decarboxylation events in the main and check groups.
 
-\paragraph{Reactive events and the frozen set.} I have assigned bonds from
-interatomic distances. Two atoms $i$ and $j$ have been considered bonded
-when
+Two atoms counted as bonded when
 \begin{equation}
 r_{ij} < 1.2\,\bigl(R_i^{\mathrm{cov}} + R_j^{\mathrm{cov}}\bigr),
 \label{eq:bond}
 \end{equation}
-where $r_{ij}$ has been their distance and $R^{\mathrm{cov}}$ the covalent
-radius of each element. The connected components of the resulting bond
-graph have defined the molecules. I have counted a set of molecules only
-when it has persisted for at least 50~fs. A reactive event has then been a
-transition between two such persistent sets. From each event, I have
-extracted only the reacting molecules, namely the molecules that have
-contained an atom whose bonds have changed. I have rejected events with
-two or more radicals on one side, because I had left open-shell singlets
-and triplets outside the scope of this study. I have relaxed both sides
-with GFN2-xTB and have rejected events whose molecules have changed on
-relaxation. I have merged events with the same reacting molecules,
-stereochemistry included, and have kept the first three of them as
-starting geometries (Figure~\ref{fig:discovery}). In the three small
-systems, most events have carried two radicals and have therefore been
-rejected.
+with $R^{\mathrm{cov}}$ the covalent radius. A set of molecules counted only
+if it persisted for 50~fs, and a reactive event was a change between two
+such sets. From each event I kept the reacting molecules, rejected events
+with two or more radicals on one side, relaxed both sides with GFN2-xTB,
+and rejected events whose molecules changed on relaxation. Events with the
+same reacting molecules, stereochemistry included, were merged into one
+reaction, and the first three became its starting geometries
+(Figure~\ref{fig:discovery}).
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig2_discovery.pdf}
-\caption{Reactive events kept and rejected during freezing, per system.
-Dark: events retained as reactions. Hatched: events rejected for two or
-more radicals on one side, or for a change on relaxation. For CPD + MA,
-the per-reaction event counts have added up to 56, whereas the freezing
-statistics have given seven fewer. I have not yet traced this
-difference.}
+\caption{Reactive events kept and rejected during freezing. Dark: events
+retained as reactions. Hatched: events rejected for two or more radicals
+on one side, or for a change on relaxation. The per-reaction event counts
+of CPD + MA add up to 56, seven more than the 49 retained events: when a
+group of events still yields one reaction, the freezing code counts the
+group's rejected events in that reaction as well (two CPD + MA reactions
+are affected). The retained count is correct, and the code now counts
+accepted events only.}
 \label{fig:discovery}
 \end{figure}
 
-\paragraph{Refinement.} Refinement has converted each frozen reaction into
-stationary points on the potential energy surface of one energy model. For
-each model, I have first optimized every molecule and have computed its
-harmonic vibrational frequencies. These frequencies have been obtained
-from the eigenvalues of the mass-weighted Hessian. I have then searched
-each reaction from each of its starting geometries. Each search has first
-built a nudged elastic band (NEB) of 13 images between the two relaxed end
-points. An NEB has been a chain of intermediate geometries, coupled by
-spring forces, that has relaxed toward the minimum-energy path. I have
-relaxed the band first without and then with a climbing image, which has
-driven its highest image toward the saddle point \cite{neb2000}. I have
-then refined this image to a saddle point with Sella \cite{sella} and have
-recomputed its frequencies. I have accepted a saddle point only when it
-has had exactly one imaginary frequency below $-50$~cm$^{-1}$. An
-imaginary frequency has corresponded to a negative eigenvalue of the
-mass-weighted Hessian, and its normal mode has described the motion across
-the barrier. I have then displaced the saddle point by 0.1~\AA{} along this
-mode, in both directions, and have minimized the energy from each side
-\cite{qrc}. Both minimizations have had to reach the expected molecules. I
-have called a saddle point that has passed both tests a confirmed saddle
-point. The machine-learned potentials have also started one search from
-the GFN2-xTB saddle point. Among the confirmed saddle points of a
-reaction, I have kept the one with the lowest free energy.
+\subsection{Refinement}
 
-I have measured each barrier from the separated reacting molecules. The
-forward free-energy barrier of a step has been defined as
+For each energy model, I optimized every molecule and computed its harmonic
+frequencies. I then searched each reaction from each starting geometry: a
+13-image nudged elastic band, first without and then with a climbing image
+\cite{neb2000}, followed by a saddle-point refinement with Sella
+\cite{sella}. A saddle point was accepted when it had exactly one imaginary
+frequency below $-50$~cm$^{-1}$ and when displacements of 0.1~\AA{} along
+that mode relaxed to the expected molecules on both sides \cite{qrc}. The
+machine-learned potentials also started one search from the GFN2-xTB saddle
+point, and among the confirmed saddle points of a reaction I kept the one
+with the lowest free energy. Barriers are measured from the separated
+reacting molecules $\mathcal{R}$,
 \begin{equation}
 \Delta G^{\ddagger} = G_{\mathrm{TS}} - \sum_{m \in \mathcal{R}} G_m ,
 \label{eq:barrier}
 \end{equation}
-where $G_{\mathrm{TS}}$ has been the free energy of the saddle point and
-$\mathcal{R}$ the set of reacting molecules, each at 1~atm. I have computed
-every free energy in the ideal-gas, rigid-rotor and harmonic-oscillator
-approximation. In this approximation, translation, rotation and vibration
-have been treated as independent motions. Each molecule has moved as an
-ideal gas, rotated as a rigid body and vibrated as a set of harmonic
-oscillators. Before doing so, I have
-raised every real frequency below 100~cm$^{-1}$ to 100~cm$^{-1}$
-\cite{truhlar2011}. This quasi-harmonic correction has prevented poorly
-described low-frequency modes from dominating the vibrational entropy.
+with free energies in the ideal-gas, rigid-rotor, harmonic-oscillator
+approximation at 1~atm, after raising real frequencies below
+100~cm$^{-1}$ to 100~cm$^{-1}$ \cite{truhlar2011}.
 
-\paragraph{DFT single points.} I have then computed one DFT energy for
-every stored saddle point and molecule of every energy model. I have used
-$\omega$B97M-V/def2-TZVPD in ORCA 6.1.1, the level of OMol25
-\cite{wb97mv,orca}. This set has comprised 467 calculations: 110 saddle
-points and 357 molecules. On each saddle point, I have also computed the
-DFT forces. I have not optimized any structure with DFT. Each DFT barrier
-has therefore referred to the geometry of the energy model. A large DFT
-force on a saddle point has indicated that DFT would place its own saddle
-point elsewhere. For free energies, I have added the energy model's own
-thermal correction, $G - E$, to the DFT energy. Six molecules have
-retained an imaginary frequency after refinement, and I have excluded
-them.
+\subsection{Reference calculations}
 
-\paragraph{Open-shell check.} One CPD + MA adduct has appeared anomalous
-with closed-shell DFT energies (Section~\ref{sec:steps}). I have therefore
-recomputed it, together with the saddle point that has led to it, with
-unrestricted DFT. In unrestricted DFT, electrons of $\alpha$ and $\beta$
-spin have occupied separate sets of orbitals. ORCA has first converged the
-triplet state and has then flipped one spin to converge a broken-symmetry
-singlet \cite{noodleman1981}. A broken-symmetry solution has been an
-unrestricted determinant in which the two unpaired electrons, of opposite
-spin, have localized on different atoms. It has approximated an open-shell
-singlet, which a closed-shell determinant has not been able to describe.
-For these eight structures, I have used the lower of the closed-shell and
-broken-symmetry energies.
+I computed one $\omega$B97M-V/def2-TZVPD energy for each of the 467 stored
+structures (110 saddle points and 357 molecules), with forces on the saddle
+points \cite{wb97mv,orca}. These single points keep the model's geometry; a
+large DFT force on a saddle point shows that DFT would place its own saddle
+point elsewhere. DFT free energies add the model's thermal correction
+$G - E$ to the DFT energy. Six molecules kept an imaginary frequency and
+were excluded. One CPD + MA adduct, and the saddle point leading to it,
+were recomputed with unrestricted broken-symmetry DFT \cite{noodleman1981},
+and the lower of the closed-shell and broken-symmetry energies is used for
+these eight structures.
 
-\paragraph{Coupled cluster.} OMol25 has used the same DFT level as my
-reference. DFT has therefore not been an independent judge of UMA and
-MACE-OMol25. I have consequently computed DLPNO-CCSD(T)/def2-TZVPP
-energies, with the tighter TightPNO thresholds, for eight known steps
-\cite{dlpno}. CCSD(T) has been coupled-cluster theory with single and
-double excitations and a perturbative treatment of triple excitations. The
-domain-based local pair natural orbital (DLPNO) approximation has reduced
-its cost for larger molecules while retaining most of the correlation
-energy. The def2-TZVPP basis set has been of triple-zeta quality, with two
-sets of polarization functions. I have used the stored geometries of UMA,
-and those of MACE-OMol25 for the one step that UMA has not confirmed.
-Every T1 diagnostic has stayed between 0.006 and 0.022. The T1 diagnostic
-has been the norm of the single-excitation amplitudes, divided by the
-square root of the number of correlated electrons. Small values have
-indicated that a single determinant has dominated the wavefunction. Each
-20-atom calculation has taken about one hour on four cores.
+For eight known steps, I computed DLPNO-CCSD(T)/def2-TZVPP energies with
+TightPNO settings \cite{dlpno} on UMA's geometries (on MACE-OMol25's for the
+one step UMA did not confirm). All T1 diagnostics lay between 0.006 and
+0.022. I also followed the intrinsic reaction coordinate (IRC) on each
+model for every saddle point of the small systems and for the two
+Diels--Alder saddle points, 80 paths in all \cite{fukui1981,sella}, and
+computed 1,281 DFT energies along them. The highest DFT point on a path
+bounds the DFT saddle-point energy from above. On 21 paths the IRC
+integrator stalled and was allowed to continue past the stall, so these
+paths are continuous but not exact IRCs.
 
-\paragraph{Reaction paths.} I have also followed the intrinsic reaction
-coordinate (IRC) on each energy model \cite{fukui1981,sella}. The IRC has
-been the steepest-descent path, in mass-weighted coordinates, from a
-saddle point to the minima on either side. I have followed it for every
-saddle point of the three small systems and for the two Diels--Alder
-saddle points of each model. These paths have numbered 80 in total. On 21 paths, the IRC
-integrator of Sella has stalled, and I have allowed it to continue past
-the stall. Such a path has remained continuous, but it has not been an
-exact IRC. I have then computed 1,281 DFT energies along these paths. The
-highest DFT energy on a path between the two minima has given an upper
-bound to the DFT saddle-point energy. This bound has assumed that both
-ends of the path have lain in the DFT basins of the same molecules.
+\subsection{Networks, kinetics and noise}
 
-\paragraph{Reaction networks and kinetics.} A reaction network has been a
-directed graph whose nodes have been states of the whole system and whose
-edges have been elementary steps. A state has been the set of molecules
-present at one time, and an elementary step has been a reaction through a
-single transition state. Every step has entered the network in both
-directions, through the same saddle point. For each energy model, I have
-built its own network and a DFT-rescored network. The DFT-rescored network
-has kept the steps and geometries of the model, but it has taken every
-electronic energy from DFT. For a structure $X$ with the model geometry
-$\mathbf{R}_X$, the free energy in the rescored network has been
+A reaction network is a directed graph whose nodes are states of the whole
+system and whose edges are elementary steps, each entered in both
+directions through the same saddle point. For each model I built its own
+network and a DFT-rescored copy, which keeps the model's steps and
+geometries but takes every electronic energy from DFT:
 \begin{equation}
 G_X^{\mathrm{rescored}} = E^{\mathrm{DFT}}(\mathbf{R}_X)
-+ \bigl[\,G_X - E_X\,\bigr]_{\mathrm{model}} .
++ \bigl[\,G_X - E_X\,\bigr]_{\mathrm{model}} ,
 \label{eq:rescored}
 \end{equation}
-A network and its DFT-rescored counterpart have therefore differed only in
-their electronic energies. For every step, I have converted the barrier
-into a rate constant with the Eyring equation,
+where $\mathbf{R}_X$ is the model's geometry of structure $X$. Rate
+constants follow from the Eyring equation,
 \begin{equation}
 k = \frac{k_{\mathrm{B}} T}{h}
 \exp\!\left(-\frac{\Delta G^{\ddagger}}{k_{\mathrm{B}} T}\right),
 \label{eq:eyring}
 \end{equation}
-where $k_{\mathrm{B}}$ has been the Boltzmann constant and $h$ the Planck
-constant. Bimolecular steps have entered with their barriers at the 1~atm
-standard state, so every step has acted as a first-order transition
-between two states. I have then solved the master equation for the vector
-of state populations $\mathbf{p}(t)$,
+with bimolecular barriers at the 1~atm standard state, so that every step
+acts as a first-order transition between states. The state populations
+$\mathbf{p}(t)$ obey the master equation
 \begin{equation}
 \frac{d\mathbf{p}}{dt} = \mathbf{K}\,\mathbf{p}, \qquad
 K_{ij} = k_{j \to i}\ \ (i \neq j), \qquad
 K_{jj} = -\sum_{i \neq j} k_{j \to i},
 \label{eq:master}
 \end{equation}
-with the reactant state alone at $t = 0$. I have defined the yield of a
-state as its population after one hour. The main product has been the
-product state with the largest yield, provided that this yield has reached
-1\%. Otherwise, I have recorded the outcome as no reaction.
-Equation~\eqref{eq:master} has been stiff, because its rate constants have
-spanned many orders of magnitude. I have solved it with LSODA, which has
-switched automatically between non-stiff and stiff integrators. On two
-CPD + MA rescored networks, LSODA has stalled or has stopped. Radau, an
-implicit Runge--Kutta method, has then completed them. Where both solvers
-have finished, their yields have agreed within $2\times10^{-8}$.
+starting from the reactant state. The yield of a state is its population
+after one hour. The main product is the product state with the largest
+yield if that yield reaches 1\%; otherwise the outcome is no reaction. I
+solved Equation~\eqref{eq:master} with LSODA, and with Radau on the two
+CPD + MA rescored networks where LSODA stalled; where both finished, the
+yields agreed within $2\times10^{-8}$. I also ranked the products by four
+simpler criteria: the free energy of each reachable product, and the sum of
+the barriers, the highest barrier and the branching probability along the
+best path.
 
-I have also ranked the products with four simpler criteria. The first has
-been the free energy of each reachable product, which has ignored the
-barriers. The second and the third have been the sum of the barriers and
-the highest barrier along the best path, respectively. The fourth has been
-the product of the branching probabilities, $k_{ij} / \sum_{l} k_{il}$,
-along the most probable path.
+To measure how much barrier error a network tolerates, I added independent
+Gaussian noise to every barrier of the UMA rescored network,
+\begin{equation}
+\Delta G^{\ddagger}_j \;\to\; \Delta G^{\ddagger}_j + \varepsilon_j,
+\qquad \varepsilon_j \sim \mathcal{N}(0, \sigma^2),
+\label{eq:noise}
+\end{equation}
+and drew 200 samples for each $\sigma$.
 
-\paragraph{Cost.} Table~\ref{tab:cost} has listed the cost of each energy
-model. I have run every calculation on a ten-core laptop, except those of
-MACE-OMol25, which I have moved to a free T4 GPU. The free GPU allowance
-has run out before the last five CPD + MA reactions, and I have run those
-five on the laptop in 3.4~h.
+\paragraph{Cost.} Table~\ref{tab:cost} lists the cost of each model. All
+calculations ran on a ten-core laptop, except MACE-OMol25, which ran on a
+free T4 GPU until the allowance ran out; its last five CPD + MA reactions
+ran on the laptop in 3.4~h.
 
 \begin{table}[htbp]
 \centering
-\caption{Computational cost of each energy model. One energy and force: 20
-atoms, one idle laptop core; DFT on four cores.}
+\caption{Computational cost. One energy and force: 20 atoms, one idle laptop
+core; DFT on four cores.}
 \label{tab:cost}
 \small
 \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X
@@ -532,9 +392,9 @@ CPD + MA \\
 ANI-1xnr & 4.1 ms (laptop) & 3 to 32 min per system \\
 AIMNet2-NSE & 4.3 ms (laptop) & 1.3 h for CPD + MA \\
 UMA & 38 ms (laptop) & 5.1 h for CPD + MA \\
-MACE-OMol25 & 222 ms (laptop); 268 ms (T4); 129 ms (T4 with the
-cuEquivariance kernels) & 3.2 to 9.7 h per small system (T4); CPD + MA:
-11.5 h on two T4s, then 3.4 h on the laptop \\
+MACE-OMol25 & 222 ms (laptop); 268 ms (T4); 129 ms (T4, cuEquivariance
+kernels) & 3.2 to 9.7 h per small system (T4); CPD + MA: 11.5 h on two
+T4s, then 3.4 h on the laptop \\
 DFT & 3.6 to 4.5 min (4 cores) & numerical frequencies alone: 7 to 9 h per
 structure; all single points: about 16 h \\
 \bottomrule
@@ -544,139 +404,102 @@ structure; all single points: about 16 h \\
 % ---------------------------------------------------------------------
 \section{Results}
 
-\subsection{Confirmed transition states}
+\subsection{Coverage}
 
-Figure~\ref{fig:outcomes} has shown how each search has ended. In formic
-acid, every energy model except ANI-1xnr has confirmed all four saddle
-points. ANI-1xnr has treated closed-shell species only, and it has
-therefore skipped the two radical steps. The fraction of confirmed
-reactions has fallen as the systems have grown. In CPD + MA, the models
-have confirmed only 4 to 11 of the 38 reactions. About half of these
-reactions have ended in a failed search. About a fifth have ended at a
-saddle point that has connected other minima. The models have failed on
-different reactions. I have therefore compared the networks in two ways
-(Section~\ref{sec:eval}). The first comparison has held the steps fixed
-and has changed only the energies. The second has held the energies at
-DFT and has changed only the steps.
+Figure~\ref{fig:outcomes} shows how each search ended. In formic acid,
+every model except ANI-1xnr confirmed all four saddle points; ANI-1xnr
+treats closed shells only and skipped the two radical steps. Coverage fell
+with system size: in CPD + MA, the models confirmed 4 to 11 of 38
+reactions, and about half of the remaining searches broke down. Because the
+models fail on different reactions, I compared the networks in two ways:
+with the steps fixed and the energies changed (each model against its
+rescored copy), and with the energies fixed at DFT and the steps changed
+(rescored copies against each other).
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig3_outcomes.pdf}
-\caption{Outcome of every transition-state search, per energy model. Each
-bar: all frozen reactions of one system. Number at the right: confirmed
-saddle points over all reactions. Hatched: reactions lost because the
-search has found a saddle point that has connected other minima, or has
-failed.}
+\caption{Outcome of every transition-state search, per model. Each bar: all
+frozen reactions of one system. Number at the right: confirmed saddle
+points over all reactions. Hatched: reactions lost because the search found
+a saddle point that connects other minima, or failed.}
 \label{fig:outcomes}
 \end{figure}
 
-\subsection{The networks retained by each model}
-
-Figure~\ref{fig:networks} has drawn two of the frozen networks. Each
-circle has represented one state of the whole system, and each arrow one
-elementary step. The five squares on an arrow have marked the energy
-models that have retained the step. In HCOOH + H$_2$O, every model has
-retained the bare decarboxylation and dehydration. Every model has also
-retained the addition of water to formic acid, which has given
-HC(OH)$_3$, and the decomposition of carbonic acid into CO$_2$ and
-H$_2$O. The water-assisted variants have survived only for MACE-OMol25,
-and for AIMNet2-NSE in dehydration. In HCHO + NH$_3$, every model has
-retained three steps: the addition to aminomethanol, its dehydration, and
-the decomposition of HCHO into CO and H$_2$. None of the other six steps
-from the reactant state has survived in more than two models, and three of
-them have survived in none. The radical sequences have remained
-disconnected from the reactant state. This has happened because freezing
-has rejected the two-radical steps that would have connected them. The
-energy models have therefore built different networks from the same
-input, before any comparison of energies.
+Figure~\ref{fig:networks} shows two of the frozen networks with each
+model's verdict. Even with the same input, the models built different
+networks. In HCOOH + H$_2$O, every model kept the bare decarboxylation and
+dehydration, the addition of water that gives HC(OH)$_3$, and the
+decomposition of carbonic acid; the water-assisted variants survived only
+for MACE-OMol25, and for AIMNet2-NSE in dehydration. In HCHO + NH$_3$, only
+three steps from the reactant state survived in every model: the addition
+to aminomethanol, its dehydration, and the decomposition of HCHO into CO
+and H$_2$. The radical sequences stay disconnected from the reactant state,
+because freezing removed the two-radical steps that would join them
+(Section~\ref{sec:checks}).
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figures/fig_networks_a.pdf}
-\caption{Two of the frozen networks, with the verdict of each energy
-model: (a)~HCOOH + H$_2$O; (b)~HCHO + NH$_3$, on the next page. Circles: states of the whole system; filled circle: the reactant
-state. Arrows: elementary steps; dashed arrows: assisted steps, in which
-one molecule has been consumed and regenerated. Squares on each arrow,
-from left to right: GFN2-xTB, UMA, MACE-OMol25, AIMNet2-NSE and ANI-1xnr.
-A filled square: the model has retained the step, with a confirmed saddle
-point or no barrier, and with every molecule at a true minimum. The
-radical sequences at the bottom have remained disconnected, because the
-two-radical steps that would have joined them to the reactant state have
-been rejected.}
+\includegraphics[width=\linewidth]{figures/fig_networks.pdf}
+\caption{Two frozen networks with each model's verdict: (a)~HCOOH +
+H$_2$O; (b)~HCHO + NH$_3$. Circles: states of the whole system; filled
+circle: the reactant state. Arrows: elementary steps; dashed arrows:
+assisted steps, in which one molecule is consumed and regenerated. Squares
+on each arrow, from left to right: GFN2-xTB, UMA, MACE-OMol25, AIMNet2-NSE
+and ANI-1xnr; a filled square means that the model kept the step, with a
+confirmed saddle point or no barrier and every molecule at a true
+minimum.}
 \label{fig:networks}
 \end{figure}
 
-\begin{figure}[htbp]
-\ContinuedFloat
-\centering
-\includegraphics[width=\linewidth]{figures/fig_networks_b.pdf}
-\caption{(Continued.) (b)~HCHO + NH$_3$; symbols as in part~(a).}
-\end{figure}
-
-\subsection{Elementary steps against DFT}
+\subsection{Single steps against DFT}
 \label{sec:steps}
 
-Figure~\ref{fig:dft} has compared each energy model with DFT on the
-model's own geometries. I have summarized the agreement by the mean
-absolute error,
+Figure~\ref{fig:dft} compares each model with DFT on the model's own
+geometries, using the mean absolute error
 \begin{equation}
 \mathrm{MAE} = \frac{1}{N} \sum_{n=1}^{N}
-\bigl|\Delta E_n^{\mathrm{model}} - \Delta E_n^{\mathrm{ref}}\bigr| ,
+\bigl|\Delta E_n^{\mathrm{model}} - \Delta E_n^{\mathrm{ref}}\bigr|
 \label{eq:mae}
 \end{equation}
-where $\Delta E_n$ has been the $n$-th barrier or reaction energy. The
-reference has been DFT here, and coupled cluster in
-Section~\ref{sec:ccsdt}. UMA has stayed within 1~\kcal{} of DFT on 19 of
-its 22 barriers, and MACE-OMol25 on 17 of 23. Table~\ref{tab:dft} has
-listed the mean absolute errors. However, both models have been trained on
-data at this same DFT level. This agreement has therefore shown that they
-have retained their training level on reacting structures. It has not
-been an independent test of accuracy. AIMNet2-NSE has deviated by 3.1 to
-9.2~\kcal{} on average, and ANI-1xnr by 10.7 to 26.1~\kcal{}. GFN2-xTB has
-placed 16 of its 21 barriers too low.
+over the $N$ barriers or reaction energies $\Delta E_n$
+(Table~\ref{tab:dft}). UMA stays within 1~\kcal{} of DFT on 19 of its 22
+barriers and MACE-OMol25 on 17 of 23. AIMNet2-NSE deviates by 3.1 to
+9.2~\kcal{} on average, ANI-1xnr by 10.7 to 26.1, and GFN2-xTB places 16 of
+its 21 barriers too low. Each of these means covers a different set of
+saddle points, so Table~\ref{tab:common} repeats the comparison on the
+reactions the models share, with 95\% bootstrap intervals. On the ten
+reactions shared by all five models, UMA and MACE-OMol25 deviate by 0.17
+and 0.34~\kcal{}, against 5.23, 7.25 and 16.19~\kcal{} for AIMNet2-NSE,
+GFN2-xTB and ANI-1xnr, and the ranking holds on the 17 reactions shared by
+the four open-shell models. Because UMA and MACE-OMol25 are trained at this
+DFT level, their agreement shows that they keep their training level on
+reacting structures; it is not an independent test of accuracy. The median
+DFT force on their saddle points is 0.11 to 0.30~eV/\AA{}, while on the
+saddle points of the other three models it reaches 1 to 3~eV/\AA{}, so
+those errors are measured on geometries that DFT would not keep.
 
-The DFT force on a saddle point has measured how far that geometry has been
-from a stationary point of DFT. On the saddle points of UMA and
-MACE-OMol25, its median has stayed between 0.11 and 0.30~eV/\AA{}. On the
-saddle points of the other three models, it has reached 1 to
-3~eV/\AA{}. For these three models, I have therefore measured energy errors
-on geometries that DFT would not retain as saddle points.
-
-For reaction energies, GFN2-xTB has placed every CO-forming reaction 39 to
+For reaction energies, GFN2-xTB places every CO-forming reaction 39 to
 46~\kcal{} too high. For HCOOH $\to$ CO + H$_2$O, UMA, MACE-OMol25 and
-AIMNet2-NSE have stayed within 1.2~\kcal{} of DFT. ANI-1xnr has placed
-this reaction 9.3~\kcal{} too low. A model that has misplaced a product by
-40~\kcal{} might misjudge how much of that product would form.
-
-Two CPD + MA structures have required closer inspection. In one step, a
-single C--C bond has joined the two molecules. Closed-shell DFT had placed
-this adduct 36 to 43~\kcal{} above the reactants, and above the saddle
-point of each model. I have therefore recomputed it with unrestricted DFT.
-Its $\langle S^2\rangle$ has come out between 0.85 and 1.00, and its
-triplet has lain only 1.3 to 1.7~\kcal{} higher. Here, $\langle
-S^2\rangle$ has been the expectation value of the total spin-squared
-operator, in units of $\hbar^2$. It has been 0 for a pure singlet and 2 for
-a pure triplet, and a value near 1 has been typical of a broken-symmetry
-singlet. The adduct has therefore been a singlet biradical, namely a
-singlet with two unpaired electrons of opposite spin on different atoms.
-Open-shell DFT has lowered it by 17.5 to 19.9~\kcal{} on the geometries of
-UMA, MACE-OMol25 and ANI-1xnr. On the UMA geometry, it has then lain
-4.2~\kcal{} below its saddle point. UMA and MACE-OMol25 have now agreed
-with DFT within 1.3 and 2.0~\kcal{}, respectively. Before this correction,
-they had appeared to be in error by 17.6 and 17.8~\kcal{}. The
-closed-shell reference had therefore caused the apparent error. In another
-step, DFT has placed the saddle point of ANI-1xnr 38.9~\kcal{} below its
-reactant. The corresponding error of $+49.0$~\kcal{} has therefore had no
-clear physical meaning. Without it, the CPD + MA mean for ANI-1xnr has
-been 1.8~\kcal{}.
+AIMNet2-NSE stay within 1.2~\kcal{} of DFT, and ANI-1xnr is 9.3~\kcal{}
+too low. One CPD + MA adduct, in which a single C--C bond joins the two
+molecules, sat 36 to 43~\kcal{} above the reactants with closed-shell DFT,
+above every model's own saddle point. Unrestricted DFT gives
+$\langle S^2\rangle$ between 0.85 and 1.00 and a triplet only 1.3 to
+1.7~\kcal{} higher, so the adduct is a singlet biradical. Open-shell DFT
+lowers it by 17.5 to 19.9~\kcal{}, and the apparent errors of UMA and
+MACE-OMol25, 17.6 and 17.8~\kcal{}, shrink to 1.3 and 2.0. In another
+CPD + MA step, DFT places the ANI-1xnr saddle point 38.9~\kcal{} below its
+reactant; this single error of $+49.0$~\kcal{} dominates the CPD + MA mean
+of ANI-1xnr, which is 1.8~\kcal{} without it.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig4_dft.pdf}
-\caption{Each energy model against DFT on the model's own geometries. One
-marker per saddle point (a) or per reaction (b), from all four systems.
-Barriers: electronic energy from the separated reacting molecules. Gray
-band: $\pm1$~\kcal{}. Horizontal axis: linear within $\pm1$~\kcal{} and
+\caption{Each model against DFT on the model's own geometries. One marker
+per saddle point (a) or per reaction (b), from all four systems. Barriers:
+electronic energy from the separated reacting molecules. Gray band:
+$\pm1$~\kcal{}. Horizontal axis: linear within $\pm1$~\kcal{} and
 logarithmic beyond.}
 \label{fig:dft}
 \end{figure}
@@ -685,481 +508,336 @@ logarithmic beyond.}
 \centering
 \caption{Mean absolute barrier error against DFT,
 Equation~\eqref{eq:mae}, in \kcal{}, with the number of saddle points in
-parentheses. Last column: the range, over the four systems, of the median
-DFT force on the saddle points of each model.}
+parentheses. Last column: range over the four systems of the median DFT
+force on each model's saddle points.}
 \label{tab:dft}
 \small
 \input{generated/dft_table.tex}
 \end{table}
 
-\subsection{Barriers}
-
-Figure~\ref{fig:barriers} has collected the forward free-energy barriers
-of seven steps with literature data. Open markers have shown DFT on the
-geometries of each model. UMA and MACE-OMol25 have agreed within
-0.5~\kcal{} on 13 of the 20 saddle points that they have shared. The
-largest difference has been 2.7~\kcal{}. Wherever the difference has
-exceeded 0.5~\kcal{}, the two models have still located the same
-saddle-point geometry. The differences have therefore arisen from the
-energies, since the search has found the same structure. The two models
-have used different architectures but have been trained on the same data.
-The training data have therefore seemed to matter more than the
-architecture. AIMNet2-NSE has lain above the mean of the two OMol25 models
-on every step in the figure, by 2.2 to 21.5~\kcal{}. ANI-1xnr has deviated
-from them by $-18$ to $+16$~\kcal{}, without a clear pattern. For the
-addition of NH$_3$ to HCHO, GFN2-xTB has given 26~\kcal{} and the OMol25
-models 39~\kcal{}. DFT on the geometries of the five models has given 37.6
-to 39.2~\kcal{}. The literature guides (31 to 34~\kcal{}) have come from
-other methods \cite{zhang2023,ice2024}. For the dehydration of
-aminomethanol, UMA and MACE-OMol25 have reproduced the literature guide of
-55.0 to 55.9~\kcal{} \cite{feldmann2005}. DFT on their geometries has also
-given 55.0~\kcal{}. For both Diels--Alder steps, the machine-learned
-potentials have lain 13 to 18~\kcal{} above GFN2-xTB. DFT on the
-geometries of every model has given 19.8 to 22.5~\kcal{} for endo and 22.3
-to 24.5~\kcal{} for exo. The low Diels--Alder barriers of GFN2-xTB have
-therefore originated in its energies.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figures/fig5_barriers.pdf}
-\caption{Forward free-energy barriers, Equation~\eqref{eq:barrier}, from
-the separated reacting molecules at 1~atm. Lanes: one per energy model
-within each row. Filled markers: the barrier of the model itself. Open
-markers of the same shape: the DFT energy on the geometry of that model,
-plus the thermal correction of the model; a thin line has joined each
-pair. A filled marker inside an open one: agreement within the marker
-size. Black bars: literature values, as guides only, since the sources
-have used other methods and might report a different kind of barrier. The
-other rows have had no single literature number; Figure~\ref{fig:select}
-has used their reported trends instead.}
-\label{fig:barriers}
-\end{figure}
-
-\subsection{Selectivity between competing channels}
-
-The products have depended on which of two competing steps has been
-faster. For two steps from the same reactants, with barriers $\Delta
-G^{\ddagger}_1$ and $\Delta G^{\ddagger}_2$, Equation~\eqref{eq:eyring}
-has given the ratio of their rate constants as
-\begin{equation}
-\frac{k_1}{k_2} = \exp\!\left(\frac{\Delta G^{\ddagger}_2 - \Delta
-G^{\ddagger}_1}{k_{\mathrm{B}} T}\right).
-\label{eq:select}
-\end{equation}
-Figure~\ref{fig:select} has shown two such competitions. For formic acid at
-1000~K, the literature has reported that dehydration has dominated in the
-gas phase. UMA, MACE-OMol25 and ANI-1xnr have agreed. AIMNet2-NSE has
-predicted a near tie. GFN2-xTB has reversed the order by 9.8~\kcal{}. At
-1000~K, by Equation~\eqref{eq:select}, this difference has made
-decarboxylation about 140 times faster. DFT on the geometries of every
-model has placed dehydration first, by 3.6 to 4.4~\kcal{}, and by
-17.7~\kcal{} on the geometries of ANI-1xnr. The reversal by GFN2-xTB has
-therefore come from its energies and not from its geometries. Coupled
-cluster on the UMA geometries has also placed dehydration first, by
-3.1~\kcal{} in electronic energy (Section~\ref{sec:ccsdt}). For the
-Diels--Alder pair, every model that has found both saddle points has
-favored endo, by 1.1 to 2.3~\kcal{}. DFT on the same geometries has
-favored endo by 1.9 to 2.5~\kcal{}. Both ranges have stayed close to the
-reported 2.2~\kcal{}. Coupled cluster on the UMA geometries has given an
-electronic difference of 2.1~\kcal{}. GFN2-xTB, the method that has driven
-my discovery runs, has therefore already reversed one product preference.
-This observation has given a first answer to my question at the level of
-single steps.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figures/fig6_selectivity.pdf}
-\caption{Competition between two steps. (a)~Formic acid at 1000~K:
-dehydration barrier minus decarboxylation barrier; negative values,
-dehydration faster, as the literature has reported for the gas phase.
-(b)~Diels--Alder at 298~K: exo barrier minus endo barrier; positive
-values, endo faster; dashed line, the reported difference of
-2.2~\kcal{}. Bars: the difference given by the model itself. Open circles:
-DFT on the geometries of that model, in the color of its family.}
-\label{fig:select}
-\end{figure}
-
-\subsection{Paths from the saddle points}
-
-Of the 80 IRC paths, 79 have ended at the molecules of their reaction. The
-exception has been a GFN2-xTB path in HCHO + NH$_3$, which has exhausted
-its steps on both sides. My short connectivity check has therefore held on
-every saddle point that I have tested in this way. On the paths of UMA and
-MACE-OMol25, the highest DFT point has coincided with the saddle point of
-the model, or has lain within 0.02~\kcal{} of it. One UMA path has peaked
-0.45~\kcal{} higher, and one MACE-OMol25 path 0.09~\kcal{} higher. The DFT
-energy at their saddle points has therefore itself been an upper bound. On
-the GFN2-xTB paths, the DFT maximum has lain up to 2.9~\kcal{} above the
-saddle point. On the AIMNet2-NSE paths, it has lain up to 2.1~\kcal{}
-above, except on one formaldehyde step (15.2~\kcal{}). On the ANI-1xnr
-paths, it has lain up to 10.2~\kcal{} above. For the Diels--Alder steps,
-the MACE-OMol25 paths have given the lowest bounds: 7.4~\kcal{} for endo
-and 9.5~\kcal{} for exo. These bounds have been electronic energies, not
-free energies. Endo has again come out lower, by 2.1~\kcal{}.
-
-\subsection{Principal observations}
-
-\begin{itemize}
-\item The choice of energy model has changed the chemistry at the level of
-single steps. GFN2-xTB has misplaced the CO-forming reactions by about
-40~\kcal{} and has reversed the order of the formic acid channels. DFT on
-the GFN2-xTB geometries has recovered the reported order.
-\item The training data have seemed to matter more than the architecture.
-The two OMol25 models have agreed within 2.7~\kcal{} on every shared saddle
-point, and within 0.5~\kcal{} on 13 of 20. Both have stayed close to DFT,
-although OMol25 has used the same DFT level.
-\item Selectivity has been reproduced more reliably than absolute
-barriers. Every model that has found both Diels--Alder saddle points has
-favored endo, while their barriers have differed by up to 18~\kcal{}.
-\item Training on nanoreactor data alone has not been sufficient here.
-ANI-1xnr has confirmed the fewest saddle points and has shown the largest
-scatter, also against DFT.
-\item A closed-shell reference has proved misleading in one case. One
-CPD + MA adduct has been a singlet biradical, and open-shell DFT has
-removed an apparent 17.6~\kcal{} error of UMA.
-\item The replacement of DFT has changed whole networks for GFN2-xTB, and
-almost never for UMA (Section~\ref{sec:eval}).
-\item My own filters have removed many reactions before any energy model
-has seen them (Section~\ref{sec:limits}).
-\end{itemize}
-
-% ---------------------------------------------------------------------
-\section{Reaction networks and their products}
-\label{sec:eval}
-
-\subsection{Main products after one hour}
-
-Figure~\ref{fig:yields} has shown the yields after one hour for every
-energy model and its DFT-rescored network. Table~\ref{tab:network} has
-compared their main products. GFN2-xTB has changed the main product in
-four of six cases. In both formic acid systems, it has produced CO$_2$ +
-H$_2$, whereas its rescored network has produced mostly CO + H$_2$O. For
-HCHO + NH$_3$ at 600~K, it has converted 99.7\% of the reactants into
-aminomethanol. Its rescored network has produced almost nothing within
-the hour. For CPD + MA at 493~K, it has produced mostly the endo adduct,
-and its rescored network mostly the exo adduct.
-
-UMA has preserved the main product of its rescored network in all six
-cases. MACE-OMol25 has differed once, for CPD + MA at 493~K. There, endo
-and exo have formed in nearly equal shares (54 and 45\% in its rescored
-network). AIMNet2-NSE has also differed once. Its high Diels--Alder
-barriers have left the reactants unreacted at 298~K, whereas its rescored
-network has produced 98.5\% endo adduct. ANI-1xnr has agreed with its
-rescored network in every case. However, it has found no Diels--Alder
-saddle point at all.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figures/fig_yields.pdf}
-\caption{Yields after one hour, from the master equation,
-Equation~\eqref{eq:master}, of each network. Upper bar of each pair: the
-energy model; lower bar (gray label): its DFT-rescored network. Dark: the
-product with the largest share over all bars of the panel; mid gray: the
-next product; hatched: any further product; white: the reactants left
-unreacted. Products below 1\% have been omitted.}
-\label{fig:yields}
-\end{figure}
-
 \begin{table}[htbp]
 \centering
-\caption{Has the main product remained the same? Top: each energy model
-against its own DFT-rescored network (same steps and geometries,
-different energies). Bottom: each DFT-rescored network against that of
-UMA (same DFT level, different steps and geometries). Last column: the
-main product of the DFT-rescored UMA network.}
-\label{tab:network}
+\caption{Mean absolute barrier error against DFT on the reactions that
+every model of a set shares, in \kcal{}, with 95\% intervals from 10,000
+bootstrap resamples of the reactions.}
+\label{tab:common}
 \small
-\resizebox{\linewidth}{!}{\input{generated/network_table.tex}}
+\input{generated/common_table.tex}
 \end{table}
 
-\subsection{Different steps at the same level of theory}
-
-The bottom half of Table~\ref{tab:network} has compared each DFT-rescored
-network with that of UMA. All of these networks have used DFT energies.
-Any difference has therefore come from the steps that each model has
-confirmed, and from its geometries. The AIMNet2-NSE network has differed
-for HCOOH + H$_2$O. It has produced CO$_2$ + H$_2$ (68\%), whereas the
-UMA network has produced mostly CO (90\%). The ANI-1xnr network has
-differed for CPD + MA, because it has contained no Diels--Alder step. The
-GFN2-xTB network has differed only in the near tie between endo and exo at
-493~K. The set of steps has therefore mattered as well. In my runs,
-however, it has mattered less often than the energies.
-
-\subsection{Origin of the changes in the main product}
-
-To locate the origin of each change, I have built hybrid networks. A
-hybrid network has taken one part of the model's energies at a time,
-either its barriers alone or its reaction energies alone. It has taken
-everything else from the DFT-rescored network. For GFN2-xTB, in both
-formic acid systems, either part alone has reversed the main product. For
-HCHO + NH$_3$ at 600~K, the reaction energies of GFN2-xTB alone have
-produced aminomethanol, whereas its barriers alone have not. The barriers
-of AIMNet2-NSE alone have suppressed the Diels--Alder reaction at 298~K.
-In the near tie at 493~K, the reaction energies of GFN2-xTB, MACE-OMol25
-and AIMNet2-NSE have each interchanged endo and exo.
-
-I have then perturbed every barrier of the DFT-rescored UMA network with
-random noise,
-\begin{equation}
-\Delta G^{\ddagger}_j \;\to\; \Delta G^{\ddagger}_j + \varepsilon_j,
-\qquad \varepsilon_j \sim \mathcal{N}(0, \sigma^2),
-\label{eq:noise}
-\end{equation}
-where $\mathcal{N}(0,\sigma^2)$ has denoted a normal distribution with zero
-mean and standard deviation $\sigma$. I have drawn 200 samples for each
-value of $\sigma$ (Table~\ref{tab:noise}). In the formic acid systems, the
-main product has remained unchanged up to $\sigma = 1$~\kcal{}. It has
-changed in 7 to 8\% of the samples at $\sigma = 2$~\kcal{}. The barrier
-error of UMA there has been 0.25 to 0.35~\kcal{}, well below this level.
-For CPD + MA at 298~K, $\sigma = 1$~\kcal{} has changed the product in 8\%
-of the samples. At 493~K, even $\sigma = 0.5$~\kcal{} has changed it in
-7\%, and $\sigma = 1$~\kcal{} in 26.5\%. The barrier error of UMA for CPD
-+ MA has been 1.45~\kcal{}. In such a near tie, even the most accurate
-model in my runs has therefore not been accurate enough to determine the
-product.
-
-\begin{table}[htbp]
-\centering
-\caption{Percentage of 200 noise samples in which Gaussian noise on the
-barriers, Equation~\eqref{eq:noise}, has changed the main product of the
-DFT-rescored UMA network. $\sigma$: standard deviation of the noise, in
-\kcal{}. Unsolved: samples that neither LSODA nor Radau has completed; I
-have excluded them from the percentages.}
-\label{tab:noise}
-\small
-\input{generated/noise_table.tex}
-\end{table}
-
-I have also compared the four simpler rankings with the kinetic one on all
-30 DFT-rescored networks. The free-energy ranking, which has ignored the
-barriers, has selected the kinetic main product in only 4 of 28 cases.
-The three rankings that have used barriers have agreed with it in 27 or 28
-of 30 cases. The barriers, and not only the reaction energies, have
-therefore decided the products here.
-
-\subsection{Known steps against coupled cluster}
+\subsection{DFT against coupled cluster}
 \label{sec:ccsdt}
 
-Table~\ref{tab:ccsdt} has compared the barriers of eight known steps with
-DLPNO-CCSD(T). All of them have been electronic barriers from the
-separated reacting molecules. The coupled-cluster values have referred to
-the UMA geometries, and the value of each model to its own geometries. DFT
-has lain below coupled cluster on every small-system step, by 0.3 to
-3.2~\kcal{}. On the two Diels--Alder steps, it has matched coupled cluster
-within 0.05~\kcal{}. UMA and MACE-OMol25 have followed DFT closely and have
-therefore inherited its deviations. DFT, UMA and MACE-OMol25 have each
-shown a mean absolute deviation, Equation~\eqref{eq:mae}, of 1.3~\kcal{}.
-For HCHO + NH$_3$, AIMNet2-NSE has come closest, with 32.3 against
-30.4~\kcal{}. On average, however, it has deviated by 7.2~\kcal{},
-GFN2-xTB by 10.7~\kcal{} and ANI-1xnr by 12.1~\kcal{}.
+Table~\ref{tab:ccsdt} compares eight known barriers with DLPNO-CCSD(T).
+DFT lies below coupled cluster on every small-system step, by 0.3 to
+3.2~\kcal{}, and matches it within 0.1~\kcal{} on both Diels--Alder steps.
+UMA and MACE-OMol25 follow DFT closely and inherit these deviations: DFT,
+UMA and MACE-OMol25 each deviate from coupled cluster by 1.3~\kcal{} on
+average, against 7.2 for AIMNet2-NSE, 10.7 for GFN2-xTB and 12.1 for
+ANI-1xnr. AIMNet2-NSE comes closest for HCHO + NH$_3$ (32.3 against
+30.4~\kcal{}) but not on average. For the two OMol25 models, the error of
+the reference is therefore as large as their error against it, and a
+better training level would gain more than a better fit to the present
+one.
 
 \begin{table}[htbp]
 \centering
 \caption{Electronic barriers of eight known steps, in \kcal{}, from the
-separated reacting molecules. CCSD(T): DLPNO-CCSD(T)/def2-TZVPP on the UMA
-geometries. $\omega$B97M-V: DFT on the same geometries. Model columns: the
-barrier of each model on its own geometries. A dash: no confirmed saddle
-point. $^{a}$On the MACE-OMol25 geometries, since UMA has not confirmed
-this step.}
+separated reacting molecules. CCSD(T): DLPNO-CCSD(T)/def2-TZVPP on UMA's
+geometries. $\omega$B97M-V: DFT on the same geometries. Model columns: each
+model's own barrier on its own geometries. A dash: no confirmed saddle
+point. $^{a}$On MACE-OMol25's geometries; UMA did not confirm this step.}
 \label{tab:ccsdt}
 \small
 \resizebox{\linewidth}{!}{\input{generated/ccsdt_table.tex}}
 \end{table}
 
+\subsection{Barriers and selectivity}
+
+Figure~\ref{fig:barriers} collects the forward free-energy barriers of
+seven steps. UMA and MACE-OMol25 agree within 0.5~\kcal{} on 13 of the 20
+saddle points they share, and by at most 2.7~\kcal{}, always on the same
+saddle geometry. With the same training data, their different
+architectures therefore change the barriers little; whether different
+training data would change them more cannot be judged from these two
+models. AIMNet2-NSE lies above the mean of the OMol25 pair on every step in
+the figure, by 2.2 to 21.5~\kcal{}, and ANI-1xnr departs from it by $-18$
+to $+16$~\kcal{} without a pattern. For the addition of NH$_3$ to HCHO,
+GFN2-xTB gives 26~\kcal{}, the OMol25 models 39, and DFT on all five
+models' geometries 37.6 to 39.2; the literature values of 31 to
+34~\kcal{} come from other methods \cite{zhang2023,ice2024}. For the
+dehydration of aminomethanol, UMA and MACE-OMol25 reproduce the literature
+value of 55.0 to 55.9~\kcal{} \cite{feldmann2005}. For both Diels--Alder
+steps, the MLIPs lie 13 to 18~\kcal{} above GFN2-xTB, and DFT on every
+model's geometry gives 19.8 to 22.5 (endo) and 22.3 to 24.5~\kcal{} (exo),
+so the low Diels--Alder barriers of GFN2-xTB come from its energies.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/fig5_barriers.pdf}
+\caption{Forward free-energy barriers, Equation~\eqref{eq:barrier}, from
+the separated reacting molecules at 1~atm. Lanes: one per model within each
+row. Filled markers: the model's own barrier. Open markers of the same
+shape: DFT on that model's geometry, plus the model's thermal correction; a
+thin line joins each pair, and a filled marker inside an open one means
+agreement within the marker size. Black bars: literature values, as guides
+only, since the sources use other methods.}
+\label{fig:barriers}
+\end{figure}
+
+For two steps from the same reactants, the ratio of rate constants is
+\begin{equation}
+\frac{k_1}{k_2} = \exp\!\left(\frac{\Delta G^{\ddagger}_2 - \Delta
+G^{\ddagger}_1}{k_{\mathrm{B}} T}\right),
+\label{eq:select}
+\end{equation}
+so the barrier gap decides which product forms (Figure~\ref{fig:select}).
+For formic acid at 1000~K, UMA, MACE-OMol25 and ANI-1xnr put dehydration
+first, as the shock-tube experiments do \cite{saito2005}; AIMNet2-NSE
+predicts a near tie, and GFN2-xTB reverses the order by 9.8~\kcal{}, which
+makes decarboxylation about 140 times faster. DFT on every model's geometry
+puts dehydration first, by 3.6 to 4.4~\kcal{} (17.7 on ANI-1xnr's), so the
+reversal comes from the GFN2-xTB energies, not its geometries; coupled
+cluster on UMA's geometries also puts dehydration first, by 3.1~\kcal{} in
+electronic energy. For the Diels--Alder pair, every model that found both
+saddle points favors endo, by 1.1 to 2.3~\kcal{}, DFT on the same
+geometries by 1.9 to 2.5, and coupled cluster by 2.1~\kcal{} in electronic
+energy.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/fig6_selectivity.pdf}
+\caption{Competition between two steps. (a)~Formic acid at 1000~K:
+dehydration barrier minus decarboxylation barrier; negative values mean
+faster dehydration, the main channel in shock-tube experiments
+\cite{saito2005}. (b)~Diels--Alder at 298~K: exo barrier minus endo
+barrier; positive values mean faster endo addition. Bars: the model's own
+difference. Open circles: DFT on that model's geometry, in the color of its
+family.}
+\label{fig:select}
+\end{figure}
+
+Of the 80 IRC paths, 79 ended at the molecules of their reaction; the
+exception, a GFN2-xTB path in HCHO + NH$_3$, ran out of steps on both
+sides. On the UMA and MACE-OMol25 paths, the highest DFT point lies at the
+model's saddle point or within 0.02~\kcal{} of it (one UMA path peaks
+0.45~\kcal{} higher and one MACE-OMol25 path 0.09), so for these models the
+DFT energy at the saddle point is itself an upper bound. On the other
+models' paths, the DFT peak lies up to 2.9 (GFN2-xTB), 2.1 (AIMNet2-NSE,
+except 15.2 on one formaldehyde step) and 10.2~\kcal{} (ANI-1xnr) above the
+saddle point. For the Diels--Alder steps, the MACE-OMol25 paths bound the
+DFT saddle energies at 7.4 (endo) and 9.5~\kcal{} (exo) above the separated
+reactants.
+
+\subsection{Networks and their products}
+\label{sec:eval}
+
+Figure~\ref{fig:yields} shows the yields after one hour for every model
+and its rescored copy, and Table~\ref{tab:network} compares their main
+products. GFN2-xTB changes the main product in four of six cases. In both
+formic acid systems it makes CO$_2$ + H$_2$ where its rescored copy makes
+mostly CO + H$_2$O; for HCHO + NH$_3$ at 600~K it converts 99.7\% of the
+reactants into aminomethanol where its copy makes almost nothing; and for
+CPD + MA at 493~K it makes mostly endo adduct where its copy makes mostly
+exo. UMA keeps the main product in all six cases. MACE-OMol25 changes it
+once, in the near tie of endo and exo at 493~K (54 and 45\% in its copy),
+and AIMNet2-NSE once, leaving the Diels--Alder reactants unreacted at
+298~K where its copy makes 98.5\% endo adduct. ANI-1xnr agrees with its copy
+everywhere but found no Diels--Alder saddle point.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_yields.pdf}
+\caption{Yields after one hour from the master equation,
+Equation~\eqref{eq:master}. Upper bar of each pair: the model; lower bar
+(gray label): its DFT-rescored copy. Dark: the product with the largest
+share over all bars of the panel; mid gray: the next product; hatched: any
+further product; white: reactants left unreacted. Products below 1\% are
+omitted.}
+\label{fig:yields}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Does the main product stay the same? Top: each model against its
+own DFT-rescored copy (same steps and geometries, different energies).
+Bottom: each rescored copy against UMA's (same DFT level, different steps
+and geometries). Last column: main product of UMA's rescored copy.}
+\label{tab:network}
+\small
+\resizebox{\linewidth}{!}{\input{generated/network_table.tex}}
+\end{table}
+
+The bottom half of Table~\ref{tab:network} compares rescored copies with
+UMA's, so any difference there comes from the steps and geometries alone.
+The AIMNet2-NSE copy differs for HCOOH + H$_2$O (CO$_2$ + H$_2$, 68\%,
+against mostly CO, 90\%), the ANI-1xnr copy for CPD + MA (no Diels--Alder
+step), and the GFN2-xTB copy only in the near tie at 493~K. The set of steps
+therefore matters too, but less often than the energies.
+
+To trace each change, I built hybrid networks that take only the model's
+barriers, or only its reaction energies, and everything else from the
+rescored copy. For GFN2-xTB in both formic acid systems, either part alone
+reverses the main product; for HCHO + NH$_3$ at 600~K, its reaction
+energies alone produce aminomethanol. The AIMNet2-NSE barriers alone
+suppress the Diels--Alder reaction at 298~K. In the near tie at 493~K, the
+reaction energies of GFN2-xTB, MACE-OMol25 and AIMNet2-NSE each swap endo
+and exo. Barriers matter for the outcome in general: the free-energy
+ranking, which ignores them, matched the kinetic main product in only 4 of
+28 rescored networks, while the three barrier-based rankings matched it in
+27 or 28 of 30.
+
+\subsection{How accurate is accurate enough?}
+\label{sec:noise}
+
+Table~\ref{tab:noise} shows how often barrier noise changed the main
+product of the UMA rescored network. Formic acid tolerates
+$\sigma = 1$~\kcal{} without a single change; CPD + MA at 298~K flips in
+8\% of the samples at $\sigma = 1$, and at 493~K in 7\% even at
+$\sigma = 0.5$.
+
+These numbers follow a simple rule. If the two competing barriers carry
+independent errors of size $\sigma$, their difference carries an error of
+$\sqrt{2}\,\sigma$, and the faster channel flips with probability
+\begin{equation}
+P_{\mathrm{flip}} = \Phi\!\left(-\frac{\Delta}{\sqrt{2}\,\sigma}\right),
+\label{eq:flip}
+\end{equation}
+where $\Delta$ is the barrier gap and $\Phi$ the standard normal cumulative
+distribution. With $\Delta$ from the rescored network (4.39 and
+4.40~\kcal{} for the formic acid systems, 2.02 for CPD + MA at 298~K),
+Equation~\eqref{eq:flip} reproduces the simulated percentages within four
+percentage points (Table~\ref{tab:noise}, brackets). It fails at 493~K,
+where endo and exo end in nearly equal yields and, as the hybrid networks
+show, the reaction energies rather than the barrier gap decide the product.
+Requiring $P_{\mathrm{flip}} < 0.05$ gives
+\begin{equation}
+\sigma < \frac{\Delta}{1.645\,\sqrt{2}} \approx \frac{\Delta}{2.33}.
+\label{eq:rule}
+\end{equation}
+A 2~\kcal{} gap thus needs $\sigma$ below 0.87~\kcal{}, while a 4.4~\kcal{}
+gap tolerates 1.9. For Gaussian errors the mean absolute error is
+$0.80\,\sigma$. UMA's barrier error for formic acid, 0.25 to 0.35~\kcal{},
+lies well inside its limit. Its 1.45~\kcal{} for CPD + MA lies above the
+Diels--Alder limit, although errors on the two Diels--Alder saddle points
+are correlated, which the rule ignores and which makes a flip less likely.
+
+\begin{table}[htbp]
+\centering
+\caption{Percentage of 200 noise samples, Equation~\eqref{eq:noise}, that
+changed the main product of the UMA rescored network; in brackets, the
+closed form of Equation~\eqref{eq:flip}. $\Delta$: gap between the
+competing barriers, in \kcal{}. $\sigma_{5\%}$: largest $\sigma$ that
+keeps the closed-form risk below 5\%, Equation~\eqref{eq:rule}. HCHO +
+NH$_3$ shows no reaction within the hour, which no single competition
+decides. Unsolved: samples that neither LSODA nor Radau completed, left out
+of the percentages.}
+\label{tab:noise}
+\small
+\resizebox{\linewidth}{!}{\input{generated/noise_table.tex}}
+\end{table}
+
+\subsection{Checks on the frozen set}
+\label{sec:checks}
+
+\paragraph{Radical channels.} Freezing rejected events with two radicals on
+one side, 554 of the 652 formic acid events among them. Homolysis of the
+starting molecule is the entry to radical chemistry, so I bounded its rate.
+By detailed balance, $k_{\mathrm{hom}} = k_{\mathrm{rec}}\,c^{\circ}
+\exp(-\Delta G^{\circ}/k_{\mathrm{B}}T)$, with $c^{\circ}$ the standard
+concentration at 1~atm, and radical recombination cannot exceed the
+gas-kinetic collision rate, here for hard spheres of 4~\AA{} diameter. With
+$\Delta G^{\circ}$ from the UMA rescored free energies, HCOOH $\to$ HOCO +
+H at 1000~K ($\Delta G^{\circ} = 67.9$~\kcal{}) runs at most at
+$2.5\times10^{-5}$~s$^{-1}$, which is at most $8\times10^{-5}$ of the
+dehydration rate; HCOOH $\to$ HCOO + H is slower still. In HCHO + NH$_3$
+the bound stays below $10^{-9}$ of the addition rate at 600~K. In these
+networks, which follow one set of reactant molecules, the excluded radical
+channels therefore cannot change the main products; radical chains in a
+dense gas lie outside the model.
+
+\paragraph{ANI-1xnr and its training level.} ANI-1xnr is trained on BLYP
+data, so part of its error against $\omega$B97M-V is a difference in level
+of theory. BLYP/def2-TZVPP single points, without a dispersion correction,
+on its own 13 saddle points and their molecules separate the two parts. On
+these barriers, ANI-1xnr deviates from BLYP by 9.6~\kcal{} on average (4.6
+to 17.4 per system), and BLYP deviates from $\omega$B97M-V by 7.1~\kcal{}
+(4.8 to 9.5), against a total of 16.4~\kcal{}. The level of theory thus
+explains part of the error, but most of it is the fit itself. The training
+data used TZV2P basis sets with pseudopotentials, so these BLYP numbers
+approximate the training level rather than reproduce it.
+
 % ---------------------------------------------------------------------
-\section{Present status}
+\section{Conclusions}
 \label{sec:close}
 
-The present study has now answered my question for these four systems. In
-my runs, the answer has depended on the energy model. GFN2-xTB has changed
-the main product in four of six cases, relative to DFT on its own
-geometries. UMA has preserved it in all six. MACE-OMol25 and AIMNet2-NSE
-have each changed it once, and MACE-OMol25 only in a near tie. However,
-each DFT-rescored network has rested on the geometries of its model, not
-on those of DFT. Coupled cluster has also placed DFT itself up to
-3.2~\kcal{} too low on the small systems. My reference has therefore been
-close, but not exact (Table~\ref{tab:goals}).
-
-\begin{table}[htbp]
-\centering
-\caption{The goals of the present study and their status.}
-\label{tab:goals}
-\small
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xl
->{\raggedright\arraybackslash}X@{}}
-\toprule
-Goal & Status & Evidence \\
-\midrule
-Discover reactions once and freeze them & done & 4 systems, 65 reactions
-\\
-Refine every reaction with every energy model & done & 5 models on 4
-systems \\
-Assess single steps against a reference & done & DFT on 467 structures
-and 80 paths; coupled cluster on 8 steps; no DFT saddle points \\
-Build and rank one network per model & done & ten networks per system
-(Figure~\ref{fig:yields}) \\
-Compare products and pathways between models & done &
-Table~\ref{tab:network} \\
-Trace changes in the products to their origin & done & hybrid networks
-and noise (Table~\ref{tab:noise}) \\
-Compare the computational cost & done & Table~\ref{tab:cost} \\
-\bottomrule
-\end{tabularx}
-\end{table}
+In these four systems, replacing DFT with an MLIP changed the predicted
+products for some models and not for others. Two results reach beyond the
+systems. First, for the best potentials the reference is the bottleneck:
+UMA and MACE-OMol25 reproduce DFT barriers within 0.25 to 2.42~\kcal{} on
+average, and within 0.17 and 0.34~\kcal{} on the reactions all models
+share, while DFT deviates from coupled cluster by 1.3~\kcal{} on average
+and by up to 3.2. Second, the accuracy a network needs depends on the gap
+between competing barriers: the main product flips with probability
+$\Phi(-\Delta/\sqrt{2}\sigma)$, so $\sigma < \Delta/2.33$ keeps that risk
+below 5\%. Formic acid, with a gap of 4.4~\kcal{}, tolerates errors of
+1.9~\kcal{}; the Diels--Alder pair, with a gap of 2.0, needs 0.87. When
+the products approach equilibrium, as for CPD + MA at 493~K, reaction
+energies decide instead and the rule no longer applies. GFN2-xTB, which
+drove the discovery runs, changed the main product in four of six cases,
+mostly through its reaction energies; UMA changed none.
 
 % ---------------------------------------------------------------------
-\section{Limitations}
+\section{Limitations and outlook}
 \label{sec:limits}
 
-I have quantified each limitation below on my own data. Most of them would
-need new calculations to remove.
-
 \begin{itemize}
-\item \textbf{Event criterion.} A single distance cutoff,
-Equation~\eqref{eq:bond}, has made bonds near the cutoff flicker between
-the bonded and the non-bonded state. The 50~fs persistence rule has then
-removed the flicker together with genuine short-lived species
-(Table~\ref{tab:census}).
-\item \textbf{Two-radical events.} Freezing has rejected them. With them,
-it has removed every homolytic cleavage, in which each fragment has kept
-one electron of the broken bond. It has also removed every recombination
-of two radicals (Figures~\ref{fig:discovery} and~\ref{fig:networks}).
-\item \textbf{Three starting geometries per reaction.} I have never
-searched 88 events in HCOOH, 34 in HCOOH + H$_2$O, 4 in HCHO + NH$_3$ and
-10 in CPD + MA.
-\item \textbf{Saddle points connecting other minima.} I have discarded
-them without recording the minima that they have connected
-(Figure~\ref{fig:outcomes}). Many of them have come from events that have
-contained two consecutive steps.
-\item \textbf{Failed searches.} I have not repeated them with a second
-method.
-\item \textbf{Connectivity check.} My check has displaced the saddle point
-by 0.1~\AA{} along the imaginary mode and has minimized the energy
-\cite{qrc}. The IRC paths have agreed with it on 79 of 80 saddle points.
-I have not followed the IRC on most CPD + MA saddle points.
-\item \textbf{One saddle point per reaction.} I have stored only the
-retained saddle point, selected at the first temperature. Some reactions
-have had a second saddle point 2 to 44~\kcal{} away, of which I have kept
-only the energy.
-\item \textbf{Free energies.} I have used one conformer per molecule, a
-symmetry number of 1 for every molecule, no correction for tunneling
-through the barrier, and a pressure of 1~atm. The DFT free energies have
-reused the vibrational frequencies of each model.
-\item \textbf{DFT reference.} I have computed DFT only on the geometries
-of the energy models. I have not optimized any saddle point or minimum
-with DFT. The OMol25 models have been trained at this DFT level, so their
-agreement has not been independent. I have performed the open-shell check
-on one CPD + MA step only, and other products might also carry two radical
-centers. The literature values have come from other methods and might
-refer to another kind of barrier. Two literature statements have still
-lacked a primary source: the gas-phase order of the formic acid channels
-and the endo--exo difference of 2.2~\kcal{}.
-\item \textbf{Water assistance.} Only MACE-OMol25 and AIMNet2-NSE have
-confirmed the water-assisted formic acid steps. At 1000~K and 1~atm, these
-steps have lain above the bare ones (MACE-OMol25: 79.8 against
-67.8~\kcal{} for decarboxylation). Bringing the water molecule into the
-transition state has cost translational and rotational entropy. The
-reported lowering of up to 16~\kcal{} \cite{wolf2020} has referred to
-electronic energies. I have therefore not been able to compare the two
-yet.
-\item \textbf{Coverage.} Each model has failed on different reactions. A
-direct comparison of the raw networks would therefore mix accuracy with
-coverage. The DFT-rescored networks have separated the two, but only on
-the steps of each model.
-\item \textbf{DFT-rescored networks.} Each rescored network has kept the
-geometries and frequencies of its model, so it has not been a true DFT
-network. I have not built a network on the saddle points of DFT itself.
-\item \textbf{Kinetics.} I have read every yield after one hour, at
-1~atm, with the reactant state alone at $t = 0$. The main-product
-criterion has been fragile in a near tie, and I have therefore also shown
-the full distribution of yields. Equal scores in the highest-barrier
-ranking have been ordered arbitrarily.
-\item \textbf{Coupled cluster.} I have used one triple-zeta basis set,
-without extrapolation to the complete-basis-set limit, and with the local
-pair approximations of DLPNO. I have computed it on the UMA geometries
-only, for eight steps.
-\item \textbf{Discovery bias.} GFN2-xTB has driven the metadynamics, and
-it has placed the CO-forming reactions about 40~\kcal{} too high. The
-metadynamics might therefore have rarely visited the CO channels. My
-frozen set might, consequently, have missed reactions that a more
-accurate model would find. The common input has kept the comparison fair,
-but not complete.
+\item \textbf{Reference geometries.} The DFT-rescored networks keep each
+model's geometries and frequencies, so they are not networks on the saddle
+points of DFT itself.
+\item \textbf{Discovery and freezing.} One distance cutoff makes bonds
+flicker, and the 50~fs rule then removes real short-lived species with the
+flicker (Appendix~\ref{app:census}). Freezing removed two-radical events;
+their initiation is bounded above, but radical chains are not modeled.
+Three starts per reaction left 88 events in HCOOH, 34 in HCOOH + H$_2$O, 4
+in HCHO + NH$_3$ and 3 in CPD + MA unsearched. Saddle points that led to
+other minima were dropped without a record, and failed searches were not
+retried with a second method.
+\item \textbf{Discovery bias.} GFN2-xTB drove the metadynamics and places
+CO-forming reactions about 40~\kcal{} too high, so the runs may have rarely
+visited CO channels. The common input keeps the comparison fair, but not
+complete.
+\item \textbf{Free energies.} One conformer per molecule, a symmetry number
+of 1, no tunneling correction, and 1~atm. The water-assisted formic acid
+steps lie above the bare ones at 1000~K and 1~atm (MACE-OMol25: 79.8
+against 67.8~\kcal{} for decarboxylation), because bringing in the water
+costs entropy, while the reported lowering of up to 16~\kcal{} refers to
+electronic energies \cite{wolf2020}.
+\item \textbf{Coupled cluster.} One triple-zeta basis set without
+extrapolation, local pair approximations, UMA's geometries only, eight
+steps.
+\item \textbf{Training data.} Only two models share training data, so the
+effect of the data alone, at fixed architecture, is not measured.
 \end{itemize}
 
-\begin{table}[htbp]
-\centering
-\caption{Effect of the event criterion on 100 HCHO + NH$_3$ runs. Bond
-criterion: multiples of the covalent sum in Equation~\eqref{eq:bond}. With
-one cutoff, bonds near the cutoff have flickered. The flicker has divided
-genuine states into fragments shorter than 50~fs, which the persistence
-rule has then deleted. Separate distances for bond formation and bond
-breaking (a hysteresis) have suppressed the flicker and have retained more
-events. Even then, 18 distinct states have lasted less than 50~fs, and the
-rule has deleted them as well.}
-\label{tab:census}
-\small
-\begin{tabular}{@{}lrrrr@{}}
-\toprule
-Bond criterion & State changes & Events kept & Immediate reversals &
-Short-lived states \\
-\midrule
-One cutoff at 1.2 (present study) & 42{,}351 & 25 & 30{,}498 & 9{,}721
-(59 kinds) \\
-Form at 1.2, break at 1.4 & 5{,}752 & 28 & 4{,}385 & 344 (30 kinds) \\
-Form at 1.15, break at 1.5 & 2{,}363 & 35 & 1{,}744 & 84 (18 kinds) \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-% ---------------------------------------------------------------------
-\section{Future efforts}
-
-Future efforts are being made to sharpen the energies and the reference.
-They are being built on the same frozen reactions, so no new metadynamics
-is expected to be needed.
-
-\begin{itemize}
-\item \textbf{DFT saddle points.} Saddle-point searches on the DFT surface
-are planned for the steps where the DFT force on the saddle point of a
-model has been large. A network built on the saddle points of DFT might
-then replace the DFT-rescored networks as the reference. Each literature
-value is also planned to be checked against its primary source.
-\item \textbf{Open shells.} The broken-symmetry check is planned for every
-product and saddle point that might carry two radical centers.
-\item \textbf{Coupled cluster.} A larger basis set, an extrapolation to the
-complete-basis-set limit and more steps are planned for the
-coupled-cluster check.
-\item \textbf{Free energies.} A conformer search, the correct symmetry
-numbers and a tunneling correction for hydrogen transfers are planned. The
-water-assisted steps are expected to be compared on electronic energies
-as well as on free energies.
-\item \textbf{Energy models.} Reaction-trained potentials such as
-AIMNet2-rxn are being considered. Its authors have reported a barrier
-error of about 2~\kcal{} on 1,650 organic reactions \cite{aimnet2rxn}.
-ANI-1xnr might be retained as a negative control.
-\item \textbf{Discovery check.} A short metadynamics check with one OMol25
-model is planned for the formic acid systems. It is expected to show
-whether GFN2-xTB has hidden the CO channels from the metadynamics.
-\end{itemize}
-
-\noindent My present efforts have highlighted where the replacement of DFT
-has changed the products, and where it has not. They have also shown
-where my own filters have concealed chemistry. This second limitation has
-been left unchanged in the present study.
+\noindent The most useful next steps follow from these limits: metadynamics
+driven by an OMol25 model, to see whether GFN2-xTB hid the CO channels;
+coupled cluster with a larger basis set; and saddle points on the DFT
+surface, started from the MLIP saddle points, which would turn the rescored
+copies into true DFT networks.
 
 % ---------------------------------------------------------------------
 \section*{Data and code}
 
-I have kept all code, frozen reactions, results and logs at
+All code, frozen reactions, results and logs are at
 \url{https://github.com/ujjawalmodanwal/mechanism_space_explorer}. The
-script \nolinkurl{scripts/report/report_figures.py} has drawn every figure
-and has written Tables~\ref{tab:dft}, \ref{tab:network}, \ref{tab:noise},
-\ref{tab:ccsdt} and~\ref{tab:numbers} from the stored results. The DFT,
-open-shell and coupled-cluster energies, the DFT-rescored networks and the
-IRC paths have been kept there as well. The metadynamics trajectories
-(4.6~GB) and the ORCA output files have been kept out of the repository;
-the commands \texttt{nrnet discover} and \texttt{nrnet sweep} can
-regenerate the trajectories.
+script \nolinkurl{scripts/report/report_figures.py} draws every figure and
+writes the generated tables from the stored results; the checks behind
+Sections~\ref{sec:noise} and~\ref{sec:checks} are in
+\nolinkurl{scripts/checks/}. The metadynamics trajectories (4.6~GB) and the
+ORCA output files are not in the repository; the commands
+\texttt{nrnet discover} and \texttt{nrnet sweep} regenerate the
+trajectories.
 
 % ---------------------------------------------------------------------
 \begin{thebibliography}{99}
@@ -1176,8 +854,6 @@ Comput.}\ \textbf{15}, 2847 (2019).
 reaction networks and mechanisms based on metadynamics nanoreactor
 simulations,'' \emph{J.\ Chem.\ Theory Comput.}\ \textbf{19}, 8718
 (2023).
-\bibitem{gfn2} C.~Bannwarth, S.~Ehlert, S.~Grimme, ``GFN2-xTB,''
-\emph{J.\ Chem.\ Theory Comput.}\ \textbf{15}, 1652 (2019).
 \bibitem{omol25} D.~S.~Levine \emph{et al.}, ``The Open Molecules 2025
 (OMol25) dataset, evaluations, and models,'' arXiv:2505.08762 (2025).
 \bibitem{uma} B.~M.~Wood \emph{et al.}, ``UMA: a family of universal
@@ -1185,9 +861,28 @@ models for atoms,'' arXiv:2506.23971v2 (2026).
 \bibitem{mace} I.~Batatia, D.~P.~Kov\'acs, G.~N.~C.~Simm, C.~Ortner,
 G.~Cs\'anyi, ``MACE: higher order equivariant message passing neural
 networks for fast and accurate force fields,'' NeurIPS (2022).
+\bibitem{transition1x} M.~Schreiner, A.~Bhowmik, T.~Vegge, J.~Busk,
+O.~Winther, ``Transition1x -- a dataset for building generalizable
+reactive machine learning potentials,'' \emph{Sci.\ Data} \textbf{9}, 779
+(2022).
 \bibitem{marks2026} J.~Marks, J.~Vandezande, J.~Gomes, ``Reliable and
 efficient automated transition-state searches with machine-learned
 interatomic potentials,'' arXiv:2604.00405 (2026).
+\bibitem{singh2024} A.~Singh, J.~Wang, G.~Henkelman, L.~Li, ``Uncertainty
+based machine learning-DFT hybrid framework for accelerating geometry
+optimization,'' \emph{J.\ Chem.\ Theory Comput.}\ \textbf{20}, 10022
+(2024).
+\bibitem{aimnet2rxn} ``AIMNet2-rxn: a machine-learned potential for
+generalized reaction modeling on a millions-of-pathways scale,''
+\emph{Sci.\ Adv.}, doi:10.1126/sciadv.aea1557.
+\bibitem{saito2005} K.~Saito, T.~Shiose, O.~Takahashi, Y.~Hidaka,
+F.~Aiba, K.~Tabayashi, ``Unimolecular decomposition of formic acid in the
+gas phase: on the ratio of the competing reaction channels,'' \emph{J.\
+Phys.\ Chem.\ A} \textbf{109}, 5352 (2005).
+\bibitem{gfn2} C.~Bannwarth, S.~Ehlert, S.~Grimme, ``GFN2-xTB,''
+\emph{J.\ Chem.\ Theory Comput.}\ \textbf{15}, 1652 (2019).
+\bibitem{wb97mv} N.~Mardirossian, M.~Head-Gordon, \emph{J.\ Chem.\
+Phys.}\ \textbf{144}, 214110 (2016).
 \bibitem{aimnet2} D.~M.~Anstine, R.~Zubatyuk, O.~Isayev, ``AIMNet2: a
 neural network potential to meet your neutral, charged, organic, and
 elemental-organic needs,'' \emph{Chem.\ Sci.}\ (2025).
@@ -1197,8 +892,6 @@ potential,'' \emph{Nat.\ Chem.}\ (2024), doi:10.1038/s41557-023-01427-3.
 \bibitem{torchani} X.~Gao, F.~Ramezanghorbani, O.~Isayev, J.~S.~Smith,
 A.~E.~Roitberg, ``TorchANI,'' \emph{J.\ Chem.\ Inf.\ Model.}\
 \textbf{60}, 3408 (2020).
-\bibitem{wb97mv} N.~Mardirossian, M.~Head-Gordon, \emph{J.\ Chem.\
-Phys.}\ \textbf{144}, 214110 (2016).
 \bibitem{orca} F.~Neese, ``Software update: the ORCA program system,
 version 6.0,'' \emph{WIREs Comput.\ Mol.\ Sci.}\ \textbf{15}, e70019
 (2025).
@@ -1208,8 +901,18 @@ energy paths,'' \emph{J.\ Chem.\ Phys.}\ \textbf{113}, 9901 (2000).
 \bibitem{sella} E.~D.~Hermes, K.~Sargsyan, H.~N.~Najm, J.~Z\'ador,
 ``Sella, an open-source automation-friendly molecular saddle point
 optimizer,'' \emph{J.\ Chem.\ Theory Comput.}\ \textbf{18}, 6974 (2022).
+\bibitem{qrc} J.~M.~Goodman, M.~A.~Silva, ``QRC: a rapid method for
+connecting transition structures to reactants in the computational
+analysis of organic reactivity,'' \emph{Tetrahedron Lett.}\ \textbf{44},
+8233 (2003).
 \bibitem{truhlar2011} R.~F.~Ribeiro, A.~V.~Marenich, C.~J.~Cramer,
 D.~G.~Truhlar, \emph{J.\ Phys.\ Chem.\ B} \textbf{115}, 14556 (2011).
+\bibitem{noodleman1981} L.~Noodleman, ``Valence bond description of
+antiferromagnetic coupling in transition metal dimers,'' \emph{J.\ Chem.\
+Phys.}\ \textbf{74}, 5737 (1981).
+\bibitem{dlpno} C.~Riplinger, F.~Neese, ``An efficient and near linear
+scaling pair natural orbital based local coupled cluster method,''
+\emph{J.\ Chem.\ Phys.}\ \textbf{138}, 034106 (2013).
 \bibitem{fukui1981} K.~Fukui, ``The path of chemical reactions---the IRC
 approach,'' \emph{Acc.\ Chem.\ Res.}\ \textbf{14}, 363 (1981).
 \bibitem{ice2024} ``In-depth exploration of catalytic sites on amorphous
@@ -1218,39 +921,120 @@ Chem.\ Chem.\ Phys.}\ (2024), doi:10.1039/D4CP01865F.
 \bibitem{feldmann2005} M.~T.~Feldmann \emph{et al.}, ``Aminomethanol
 water elimination: theoretical examination,'' \emph{J.\ Chem.\ Phys.}\
 (2005).
-\bibitem{qrc} J.~M.~Goodman, M.~A.~Silva, ``QRC: a rapid method for
-connecting transition structures to reactants in the computational
-analysis of organic reactivity,'' \emph{Tetrahedron Lett.}\ \textbf{44},
-8233 (2003).
 \bibitem{wolf2020} Wolf \emph{et al.}, ``High level ab initio
 investigation of the catalytic effect of water on formic acid
 decomposition and isomerization,'' \emph{Phys.\ Chem.\ Chem.\ Phys.}\
 (2020), doi:10.1039/D0CP03796F.
-\bibitem{noodleman1981} L.~Noodleman, ``Valence bond description of
-antiferromagnetic coupling in transition metal dimers,'' \emph{J.\ Chem.\
-Phys.}\ \textbf{74}, 5737 (1981).
-\bibitem{dlpno} C.~Riplinger, F.~Neese, ``An efficient and near linear
-scaling pair natural orbital based local coupled cluster method,''
-\emph{J.\ Chem.\ Phys.}\ \textbf{138}, 034106 (2013).
-\bibitem{aimnet2rxn} ``AIMNet2-rxn: a machine-learned potential for
-generalized reaction modeling on a millions-of-pathways scale,''
-\emph{Sci.\ Adv.}, doi:10.1126/sciadv.aea1557.
 \end{thebibliography}
 
 % ---------------------------------------------------------------------
 \appendix
+\section{Definitions}
+\label{app:terms}
+
+\begin{description}[style=unboxed,leftmargin=0pt,itemsep=3pt]
+\item[Nanoreactor.] A molecular dynamics simulation in which confined
+molecules are driven over reaction barriers, so that reactions emerge from
+the dynamics without a predefined reaction coordinate.
+\item[Potential energy surface.] The electronic energy $E(\mathbf{R})$ as a
+function of the nuclear coordinates, within the Born--Oppenheimer
+approximation, which separates the motion of the electrons from the much
+slower motion of the nuclei.
+\item[First-order saddle point.] A stationary point,
+$\nabla E = \mathbf{0}$, at which the Hessian $H_{ij} = \partial^2 E /
+\partial R_i \partial R_j$ has exactly one negative eigenvalue; the
+transition state of an elementary step.
+\item[Harmonic and imaginary frequencies.] Square roots of the eigenvalues
+of the mass-weighted Hessian; a negative eigenvalue gives an imaginary
+frequency, whose normal mode describes the motion across the barrier.
+\item[Kohn--Sham DFT.] Electronic-structure theory that writes the
+ground-state energy as a functional of the electron density; its accuracy
+depends on the approximate exchange--correlation functional, here
+$\omega$B97M-V, a range-separated hybrid meta-GGA with VV10 nonlocal
+correlation. def2-TZVPD and def2-TZVPP are triple-zeta basis sets with
+polarization functions, the first with diffuse functions.
+\item[Single point.] An energy, and possibly forces, evaluated at a fixed
+geometry without optimization.
+\item[MLIP.] A regression model, usually a neural network, trained on
+quantum-chemical energies and forces, that maps atomic numbers and
+positions to the energy $E$, with forces $\mathbf{F} = -\nabla E$.
+\item[GFN2-xTB.] A semi-empirical extended tight-binding method: the
+electronic Hamiltonian is written in a minimal basis of atomic orbitals,
+with parameters fitted to reference data.
+\item[Metadynamics.] Molecular dynamics with a history-dependent bias,
+Equation~\eqref{eq:bias}, that pushes the system away from structures it has
+already visited.
+\item[Nudged elastic band (NEB).] A chain of intermediate geometries joined
+by spring forces that relaxes toward the minimum-energy path; with a
+climbing image, its highest image is driven to the saddle point.
+\item[Free energy.] Computed in the ideal-gas, rigid-rotor,
+harmonic-oscillator approximation, which treats translation, rotation and
+vibration as independent; frequencies below 100~cm$^{-1}$ are raised to
+100~cm$^{-1}$ so that poorly described soft modes do not dominate the
+entropy.
+\item[Broken-symmetry DFT and $\langle S^2\rangle$.] An unrestricted
+solution in which two unpaired electrons of opposite spin localize on
+different atoms, approximating an open-shell singlet. $\langle S^2\rangle$,
+the expectation value of the total spin-squared operator, is 0 for a pure
+singlet, 2 for a pure triplet, and near 1 for a broken-symmetry singlet.
+\item[DLPNO-CCSD(T).] Coupled-cluster theory with single and double
+excitations and perturbative triples, made affordable for larger molecules
+by local pair natural orbitals. The T1 diagnostic is the norm of the
+single-excitation amplitudes divided by the square root of the number of
+correlated electrons; small values indicate a single dominant determinant.
+\item[Intrinsic reaction coordinate (IRC).] The steepest-descent path, in
+mass-weighted coordinates, from a saddle point to the minima on either
+side.
+\item[Reaction network.] A directed graph whose nodes are states (the sets
+of molecules present) and whose edges are elementary steps, each through a
+single transition state.
+\item[Stiff equations, LSODA and Radau.] A system of rate equations is
+stiff when its rate constants span many orders of magnitude. LSODA switches
+between non-stiff and stiff integrators; Radau is an implicit Runge--Kutta
+method.
+\item[Bootstrap interval.] The 2.5th and 97.5th percentiles of a statistic
+recomputed on resamples, drawn with replacement, of the reactions.
+\item[$\Phi$.] The standard normal cumulative distribution function.
+\end{description}
+
 \section{Numbers behind the figures}
 
 \begin{table}[htbp]
 \centering
-\caption{The numbers behind Figures~\ref{fig:barriers}
-and~\ref{fig:select}, with four reaction energies from
-Figure~\ref{fig:dft}, in \kcal{}. Ref.: the literature guide for barriers.
-A dash: no confirmed saddle point or no DFT value; ANI-1xnr has found no
-Diels--Alder saddle point.}
+\caption{Numbers behind Figures~\ref{fig:barriers} and~\ref{fig:select},
+with four reaction energies from Figure~\ref{fig:dft}, in \kcal{}. Ref.:
+literature guide for barriers. A dash: no confirmed saddle point or no DFT
+value; ANI-1xnr found no Diels--Alder saddle point.}
 \label{tab:numbers}
 \small
 \input{generated/numbers_table.tex}
+\end{table}
+
+\section{Event criterion}
+\label{app:census}
+
+\begin{table}[htbp]
+\centering
+\caption{Effect of the event criterion on 100 HCHO + NH$_3$ runs. Bond
+criterion: multiples of the covalent sum in Equation~\eqref{eq:bond}. With
+one cutoff, bonds near the cutoff flicker and divide real states into
+fragments shorter than 50~fs, which the persistence rule then deletes.
+Separate distances for forming and breaking a bond (a hysteresis) suppress
+the flicker and keep more events, but 18 distinct states still last less
+than 50~fs.}
+\label{tab:census}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Bond criterion & State changes & Events kept & Immediate reversals &
+Short-lived states \\
+\midrule
+One cutoff at 1.2 (this work) & 42{,}351 & 25 & 30{,}498 & 9{,}721
+(59 kinds) \\
+Form at 1.2, break at 1.4 & 5{,}752 & 28 & 4{,}385 & 344 (30 kinds) \\
+Form at 1.15, break at 1.5 & 2{,}363 & 35 & 1{,}744 & 84 (18 kinds) \\
+\bottomrule
+\end{tabular}
 \end{table}
 
 \end{document}

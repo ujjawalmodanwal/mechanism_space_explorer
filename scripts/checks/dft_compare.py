@@ -79,7 +79,9 @@ class EngineData:
     path_dft: dict[str, dict[int, float]]
 
 
-def load_engine_data(results_dir: Path, system: str, engine: str) -> EngineData:
+def load_engine_data(
+    results_dir: Path, system: str, engine: str, label: str = "dft_sp"
+) -> EngineData:
     """
     Read the refine, DFT, IRC and path files of one system and engine.
 
@@ -89,12 +91,19 @@ def load_engine_data(results_dir: Path, system: str, engine: str) -> EngineData:
     :type system: str
     :param engine: Engine name.
     :type engine: str
+    :param label: Points folder of the reference level; IRC path points
+        are read only for dft_sp.
+    :type label: str
     :return: The engine's data.
     :rtype: EngineData
     """
     refine = make_refine_paths(results_dir, system, engine)
-    path_rows = jsonl_rows(
-        results_dir / "dft_path" / system / engine / "points.jsonl", "uid"
+    path_rows = (
+        jsonl_rows(
+            results_dir / "dft_path" / system / engine / "points.jsonl", "uid"
+        )
+        if label == "dft_sp"
+        else {}
     )
     path_dft: dict[str, dict[int, float]] = {}
     for row in path_rows.values():
@@ -108,7 +117,7 @@ def load_engine_data(results_dir: Path, system: str, engine: str) -> EngineData:
             for key, row in jsonl_rows(refine.species_jsonl, "key").items()
             if row["status"] == "ok"
         },
-        dft=lowest_dft_rows(results_dir, system, engine),
+        dft=lowest_dft_rows(results_dir, system, engine, label),
         paths=jsonl_rows(
             results_dir / "irc" / system / engine / "paths.jsonl",
             "reaction_id",
@@ -330,7 +339,10 @@ def add_best(
 
 
 def compare_rows(
-    results_dir: Path, system: str, engines: Sequence[str]
+    results_dir: Path,
+    system: str,
+    engines: Sequence[str],
+    label: str = "dft_sp",
 ) -> list[dict[str, Any]]:
     """
     Build every comparison row of one system.
@@ -341,11 +353,13 @@ def compare_rows(
     :type system: str
     :param engines: Engines to include.
     :type engines: Sequence[str]
+    :param label: Points folder of the reference level.
+    :type label: str
     :return: Rows sorted by reaction, then engine order.
     :rtype: list[dict[str, Any]]
     """
     data = {
-        engine: load_engine_data(results_dir, system, engine)
+        engine: load_engine_data(results_dir, system, engine, label)
         for engine in engines
         if make_refine_paths(
             results_dir, system, engine
@@ -375,6 +389,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--engine", action="append", dest="engines")
     parser.add_argument("--results-dir", type=Path, default=Path("results"))
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
+    parser.add_argument(
+        "--label",
+        default="dft_sp",
+        help="Points folder of the reference level (results/<label>).",
+    )
+    parser.add_argument("--out-name", default="dft_compare.csv")
     return parser
 
 
@@ -390,12 +410,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     engines = args.engines or list(DEFAULT_ENGINES)
     for system in args.systems or DEFAULT_SYSTEMS:
-        rows = compare_rows(args.results_dir, system, engines)
+        rows = compare_rows(args.results_dir, system, engines, args.label)
         if not rows:
             continue
         fields = list(dict.fromkeys(key for row in rows for key in row))
         fields = [field for field in fields if field != "path_peak_ev"]
-        out = args.data_dir / system / "checks" / "dft_compare.csv"
+        out = args.data_dir / system / "checks" / args.out_name
         out.parent.mkdir(parents=True, exist_ok=True)
         with out.open("w", encoding="utf-8", newline="") as file:
             writer = csv.DictWriter(

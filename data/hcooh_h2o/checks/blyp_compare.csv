@@ -1,0 +1,5 @@
+system,reaction_id,literature_name,engine,reactants,products,barrier_engine,barrier_dft,reverse_engine,reverse_dft,reaction_engine,reaction_dft,dft_fmax_ev_a,barrier_error,reverse_error,reaction_error,dg_barrier_engine_1000.0,dg_barrier_dft_1000.0,path_status,path_keep_going,path_dft_points,saddle_sp_best,saddle_sp_engine
+hcooh_h2o,R001,,ani1xnr,CH2O2-2a71d22e,CO2-9d2ea55c+H2-212475fb,65.62,69.81,79.0,73.16,-13.38,-3.35,1.8081053981228425,-4.19,5.84,-10.03,60.47,64.66,ok,False,1,69.81,ani1xnr
+hcooh_h2o,R003,,ani1xnr,CH2O2-2a71d22e,CO-72c368ed+H2O-2ebfe80f,55.4,63.08,54.28,50.04,1.12,13.05,1.0589004032684461,-7.68,4.24,-11.93,45.51,53.19,ok,False,1,63.08,ani1xnr
+hcooh_h2o,R008,,ani1xnr,CH2O2-2a71d22e+H2O-2ebfe80f,CH4O3-1b786c83,46.64,40.83,33.3,27.66,13.35,13.16,1.6341220888445094,5.81,5.64,0.19,83.88,78.07,ok,False,1,40.83,ani1xnr
+hcooh_h2o,R010,,ani1xnr,CH2O3-e08c66ff,CO2-9d2ea55c+H2O-2ebfe80f,35.77,36.34,55.71,46.12,-19.94,-9.78,1.1909534503390706,-0.57,9.59,-10.16,32.58,33.15,ok,False,1,36.34,ani1xnr

@@ -88,7 +88,9 @@ class PointJob:
     atoms: Atoms
 
 
-def points_path(results_dir: Path, system: str, engine: str) -> Path:
+def points_path(
+    results_dir: Path, system: str, engine: str, label: str = "dft_sp"
+) -> Path:
     """
     Path of the DFT points file for one system and engine.
 
@@ -98,10 +100,12 @@ def points_path(results_dir: Path, system: str, engine: str) -> Path:
     :type system: str
     :param engine: Engine name.
     :type engine: str
+    :param label: Folder under results_dir, one per level of theory.
+    :type label: str
     :return: Path to points.jsonl.
     :rtype: Path
     """
-    return results_dir / "dft_sp" / system / engine / "points.jsonl"
+    return results_dir / label / system / engine / "points.jsonl"
 
 
 def last_frames(path: Path, field: str) -> dict[str, Atoms]:
@@ -172,6 +176,7 @@ def point_jobs(
     results_dir: Path,
     systems: Sequence[str],
     engines: Sequence[str],
+    label: str = "dft_sp",
 ) -> list[PointJob]:
     """
     List the jobs still to run, system by system.
@@ -182,13 +187,15 @@ def point_jobs(
     :type systems: Sequence[str]
     :param engines: Engines in run order.
     :type engines: Sequence[str]
+    :param label: Folder under results_dir, one per level of theory.
+    :type label: str
     :return: Jobs without an ok row yet.
     :rtype: list[PointJob]
     """
     jobs: list[PointJob] = []
     for system in systems:
         for engine in engines:
-            done = done_keys(points_path(results_dir, system, engine))
+            done = done_keys(points_path(results_dir, system, engine, label))
             jobs.extend(
                 job
                 for job in engine_jobs(results_dir, system, engine)
@@ -332,6 +339,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--results-dir", type=Path, default=Path("results"))
     parser.add_argument("--scratch", type=Path, default=Path("runs/dft_sp"))
     parser.add_argument(
+        "--model",
+        default=None,
+        help="ORCA method and basis; default: the dft engine's model.",
+    )
+    parser.add_argument(
+        "--label",
+        default="dft_sp",
+        help="Results folder for this level of theory.",
+    )
+    parser.add_argument(
         "--engines-path", type=Path, default=Path("configs/engines.yaml")
     )
     parser.add_argument(
@@ -354,7 +371,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     systems = args.systems or list(DEFAULT_SYSTEMS)
     engines = args.engines or list(DEFAULT_ENGINES)
-    jobs = point_jobs(args.results_dir, systems, engines)[: args.limit]
+    jobs = point_jobs(args.results_dir, systems, engines, args.label)
+    jobs = jobs[: args.limit]
     print(f"{len(jobs)} jobs pending", flush=True)
     if args.dry_run:
         for job in jobs:
@@ -368,7 +386,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             pool.submit(
                 run_point,
                 job,
-                settings.model,
+                args.model or settings.model,
                 str(settings.extra["scf"]),
                 args.nprocs,
                 args.maxcore_mb,
@@ -381,7 +399,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             job = futures[future]
             row = future.result()
             append_jsonl(
-                points_path(args.results_dir, job.system, job.engine), row
+                points_path(
+                    args.results_dir, job.system, job.engine, args.label
+                ),
+                row,
             )
             failed += not row["ok"]
             print(

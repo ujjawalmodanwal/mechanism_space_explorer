@@ -648,7 +648,9 @@ def build_candidates_from_group(
     )
     candidates: list[Candidate] = []
     for offset, stereo_pair in enumerate(sorted_pairs):
-        n_events = len(group) if len(sorted_pairs) == 1 else counts[stereo_pair]
+        # Accepted events only: a group's rejected events are counted in
+        # the rejection stats, not here (F19).
+        n_events = counts[stereo_pair]
         cand_id = f"R{candidate_start_idx + offset:03d}"
         candidates.append(
             assemble_candidate(

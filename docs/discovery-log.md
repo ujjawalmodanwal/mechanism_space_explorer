@@ -1236,3 +1236,65 @@ changed; the check counts were re-read from the CSVs (barriers within
   rate ratio and noise model. "DFT twin" is called the DFT-rescored
   network in the paper. Planned work stays as text only, with no empty
   figures.
+
+### 7.29 Review of 2026-12-07: checks, a counting fault, sources
+
+**F19: freeze over-counted events per reaction.** When a group of events
+still yielded one stereo pair, `build_candidates_from_group` set the
+reaction's `n_events` to the whole group, including events whose pairs were
+rejected for changing on relaxation. CPD + MA: per-reaction counts sum to
+56, retained events (events minus rejections) 49. R006 lists 2 events but
+stores 1 pair, so the other 6 extra events are in R009 (12 listed, 6
+accepted). The small systems are unaffected (sums equal the retained
+counts: 98, 56, 20). Fixed in `nrnet/nanoreactor/candidates.py`
+(`n_events = counts[stereo_pair]`); the stored frozen sets were not
+re-frozen. Unsearched events in CPD + MA: 3, not 10.
+
+- Noise in closed form (`scripts/checks/noise_formula.py`,
+  `data/benchmark/noise_formula.csv`): P_flip = Phi(-gap / (sqrt(2)
+  sigma)) with the gap from the UMA rescored network: HCOOH 4.39,
+  HCOOH + H2O 4.40, CPD + MA 2.02 (298 K) and 1.93 kcal/mol (493 K).
+  Formula against simulation (%), sigma 0.5 / 1 / 2 / 3: HCOOH
+  0.0/0.1/6.0/15.0 against 0/0/7.0/15.0; HCOOH + H2O 0.0/0.1/6.0/15.0
+  against 0/0/7.5/15.5; CPD + MA 298 K 0.2/7.7/23.8/31.7 against
+  0/8.0/27.5/29.5; 493 K 0.3/8.6/24.8/32.5 against 7.0/26.5/45.5/45.0
+  (fails: near tie, reaction energies decide). Largest sigma for a 5 %
+  risk: 1.89, 1.89, 0.87, 0.83 kcal/mol.
+- Shared reactions (`scripts/checks/common_subset.py`,
+  `data/benchmark/common_subset_mae.csv`), MAE against DFT with 95 %
+  bootstrap intervals (10,000 draws, seed 0). All five models, 10
+  reactions: xTB 7.25 [4.60, 9.94], UMA 0.17 [0.04, 0.32], MACE 0.34
+  [0.20, 0.49], AIMNet2 5.23 [2.92, 8.13], ANI-1xnr 16.19 [10.12, 23.94].
+  Four open-shell models, 17 reactions: xTB 9.94 [6.60, 13.61], UMA 0.43
+  [0.20, 0.77], MACE 0.60 [0.34, 0.93], AIMNet2 4.89 [3.39, 6.79].
+- Radical bound (`scripts/checks/radical_bound.py`,
+  `data/benchmark/radical_bound.csv`): k_hom <= k_coll c0 exp(-dG0/kT),
+  hard spheres of 4 A, dG0 from the UMA rescored free energies. HCOOH ->
+  HOCO + H at 1000 K: dG0 67.9, k <= 2.5e-5 1/s, at most 8.1e-5 of the
+  dehydration rate (0.31 1/s); HCOO + H: dG0 81.2, at most 1.0e-7.
+  HCHO + NH3 at 600 K: HCO + H at most 2.2e-10, NH2 + H 1.8e-17 of the
+  addition rate.
+- Sources: the gas-phase channel order of formic acid now cites Saito et
+  al., J. Phys. Chem. A 109, 5352 (2005) (shock tubes, 1300-2000 K,
+  dehydration the main channel). The 2.2 kcal/mol endo-exo value had no
+  primary source and is removed from the report (selectivity figure,
+  numbers table, text); the coupled-cluster gap, 2.1 kcal/mol in
+  electronic energy, is the reference instead.
+- Report: "within 0.05 kcal/mol" on the Diels-Alder coupled-cluster
+  comparison is now "within 0.1" (exo 9.50 against 9.55). Rewritten with
+  standard tenses, a 200-word abstract that leads with the two findings
+  (reference limit; accuracy rule), contributions set against Marks et
+  al., Zhang et al. and AIMNet2-rxn, Transition1x and Singh et al. (JCTC
+  2024) cited, definitions moved to an appendix, and a short outlook in
+  place of the goals table. The data-versus-architecture claim is
+  narrowed: two models with the same data cannot show the effect of data.
+- ANI-1xnr against its training level (`dft_single_points.py --engine
+  ani1xnr --model "BLYP def2-TZVPP def2/J" --label blyp_sp`, 72 points;
+  `dft_compare.py --label blyp_sp --out-name blyp_compare.csv`;
+  `scripts/checks/ani_blyp_split.py`, `data/benchmark/ani_blyp_split.csv`).
+  Barrier MAE per system, ANI minus BLYP / BLYP minus wB97M-V / ANI minus
+  wB97M-V: HCOOH (2) 9.29 / 9.49 / 18.79; HCOOH + H2O (4) 4.56 / 6.93 /
+  10.69; HCHO + NH3 (3) 17.40 / 8.69 / 26.09; CPD + MA (4) 8.95 / 4.79 /
+  13.59. Over all 13: 9.6 / 7.1 / 16.4. Reaction energies: 8.1-25.7 /
+  4.3-12.0 / 12.6-32.6. No dispersion correction; the training level used
+  TZV2P with pseudopotentials in CP2K.

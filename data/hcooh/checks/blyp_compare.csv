@@ -1,0 +1,3 @@
+system,reaction_id,literature_name,engine,reactants,products,barrier_engine,barrier_dft,reverse_engine,reverse_dft,reaction_engine,reaction_dft,dft_fmax_ev_a,barrier_error,reverse_error,reaction_error,dg_barrier_engine_1000.0,dg_barrier_dft_1000.0,path_status,path_keep_going,path_dft_points,saddle_sp_best,saddle_sp_engine
+hcooh,R001,decarboxylation,ani1xnr,CH2O2-2a71d22e,CO2-9d2ea55c+H2-212475fb,68.48,79.39,81.86,82.74,-13.38,-3.35,2.547204018650002,-10.91,-0.88,-10.03,60.23,71.14,ok,True,1,79.39,ani1xnr
+hcooh,R002,,ani1xnr,CH2O2-2a71d22e,CO-72c368ed+H2O-2ebfe80f,55.4,63.08,54.28,50.04,1.12,13.05,1.0676275636947896,-7.68,4.24,-11.93,45.52,53.2,ok,False,1,63.08,ani1xnr

@@ -140,7 +140,7 @@ BARRIERS = (
         "Diels\u2013Alder, exo",
         r"Diels--Alder, exo",
         "298",
-        "exo $-$ endo = 2.2",
+        "endo faster",
     ),
 )
 LITERATURE_RANGES = {
@@ -547,7 +547,7 @@ def figure_outcomes() -> None:
     :rtype: None
     """
     fig, axes = plt.subplots(
-        2, 2, figsize=(WIDTH_IN, 5.2), layout="constrained", sharey=True
+        2, 2, figsize=(WIDTH_IN, 4.4), layout="constrained", sharey=True
     )
     for ax, (system, label) in zip(axes.flat, SYSTEMS, strict=True):
         total = freeze_stats(system)["reactions"]
@@ -828,7 +828,7 @@ def figure_dft_errors() -> None:
     fig, (top, bottom) = plt.subplots(
         2,
         1,
-        figsize=(WIDTH_IN, 6.6),
+        figsize=(WIDTH_IN, 5.4),
         layout="constrained",
     )
     draw_error_panel(top, tables, "barrier_error", "(a) Barriers")
@@ -869,7 +869,7 @@ def figure_barriers() -> None:
     :return: None.
     :rtype: None
     """
-    fig, ax = plt.subplots(figsize=(WIDTH_IN, 6.8), layout="constrained")
+    fig, ax = plt.subplots(figsize=(WIDTH_IN, 5.8), layout="constrained")
     labels = []
     for row, (system, rid, temp, label, _, t_label, _) in enumerate(BARRIERS):
         values = [
@@ -1121,7 +1121,7 @@ def figure_selectivity() -> None:
     :rtype: None
     """
     fig, (top, bottom) = plt.subplots(
-        2, 1, figsize=(WIDTH_IN, 5.8), layout="constrained"
+        2, 1, figsize=(WIDTH_IN, 4.8), layout="constrained"
     )
     hcooh_pairs = (
         ("hcooh", "R002", "1000.0"),
@@ -1143,10 +1143,6 @@ def figure_selectivity() -> None:
     diels_dft = dft_selectivity(diels_pairs)
     bottom_texts = draw_selectivity(
         bottom, diels, ["", "", "", "", "no saddle found"], dft=diels_dft
-    )
-    bottom.axvline(2.2, color=INK, linewidth=0.9, linestyle=(0, (3, 2)))
-    bottom.text(
-        2.25, -0.42, "reported 2.2", fontsize=8.5, color=INK, va="bottom"
     )
     bottom.set_xlim(-0.5, 3.4)
     bottom.set_xlabel("Exo barrier minus endo barrier (kcal/mol)")
@@ -1621,20 +1617,16 @@ def figure_networks() -> None:
     """
     Figure: the frozen networks with each engine's verdict per step.
 
-    Each system goes to its own file so that its network can fill the text
-    width; the key sits above the first one.
-
     :return: None.
     :rtype: None
     """
-    for part, (system, title), height in zip(
-        "ab", NETWORK_SYSTEMS, (6.0, 6.2), strict=True
-    ):
-        fig, ax = plt.subplots(figsize=(WIDTH_IN, height), layout="constrained")
+    fig, axes = plt.subplots(
+        2, 1, figsize=(WIDTH_IN, 7.6), layout="constrained"
+    )
+    for ax, (system, title) in zip(axes, NETWORK_SYSTEMS, strict=True):
         draw_network(ax, system, title)
-        if part == "a":
-            network_key(fig)
-        save(fig, f"fig_networks_{part}")
+    network_key(fig)
+    save(fig, "fig_networks")
 
 
 def network_key(fig: plt.Figure) -> None:
@@ -1947,7 +1939,7 @@ def figure_yields() -> None:
     :rtype: None
     """
     fig, axes = plt.subplots(
-        3, 2, figsize=(WIDTH_IN, 7.9), layout="constrained"
+        3, 2, figsize=(WIDTH_IN, 6.8), layout="constrained"
     )
     for ax, (system, temp, title) in zip(axes.flat, YIELD_PANELS, strict=True):
         draw_yield_panel(ax, system, temp, title)
@@ -2039,9 +2031,24 @@ def write_network_table() -> None:
     )
 
 
+def formula_rows() -> dict[tuple[str, str], dict[str, dict[str, str]]]:
+    """
+    Closed-form flip chances per panel and sigma (noise_formula.py).
+
+    :return: Rows keyed by (system, temperature), then by sigma.
+    :rtype: dict[tuple[str, str], dict[str, dict[str, str]]]
+    """
+    rows: dict[tuple[str, str], dict[str, dict[str, str]]] = {}
+    for row in read_csv_rows(Path("data/benchmark/noise_formula.csv")):
+        key = (row["system"], row["temperature_k"])
+        rows.setdefault(key, {})[row["sigma_kcal"]] = row
+    return rows
+
+
 def write_noise_table() -> None:
     """
-    Write how often noise on the UMA twin's barriers changes the product.
+    Write how often noise on the UMA twin's barriers changes the product,
+    with the closed-form chance in brackets.
 
     :return: None.
     :rtype: None
@@ -2049,15 +2056,18 @@ def write_noise_table() -> None:
     header = " & ".join(
         [
             "System, $T$",
+            r"$\Delta$",
             *(
                 rf"$\sigma={lvl.rstrip('0').rstrip('.')}$"
                 for lvl in NOISE_LEVELS
             ),
+            r"$\sigma_{5\%}$",
             "Unsolved",
         ]
     )
+    closed = formula_rows()
     lines = [
-        r"\begin{tabular}{@{}lrrrrr@{}}",
+        r"\begin{tabular}{@{}lrrrrrrr@{}}",
         r"\toprule",
         header + r" \\",
         r"\midrule",
@@ -2068,13 +2078,24 @@ def write_noise_table() -> None:
             for r in checks_rows(system, "network_noise.csv")
             if r["temperature_k"] == temp and r["engine"] == NOISE_TWIN
         }
+        formula = closed.get((system, temp), {})
         cells = [
             f"{100 * float(rows[lvl]['major_changed']):.1f}"
+            + (
+                f" ({float(formula[lvl]['formula_pct']):.1f})"
+                if lvl in formula
+                else ""
+            )
             for lvl in NOISE_LEVELS
         ]
+        first = next(iter(formula.values()), None)
+        gap = f"{float(first['gap_kcal']):.2f}" if first else "--"
+        limit = f"{float(first['sigma_max_5pct_kcal']):.2f}" if first else "--"
         unsolved = sum(int(r["unsolved"]) for r in rows.values())
         label = title.split(") ", 1)[1]
-        lines.append(" & ".join([label, *cells, str(unsolved)]) + r" \\")
+        lines.append(
+            " & ".join([label, gap, *cells, limit, str(unsolved)]) + r" \\"
+        )
     lines += [r"\bottomrule", r"\end{tabular}"]
     (GENERATED / "noise_table.tex").write_text(
         "\n".join(lines) + "\n", encoding="utf-8"
@@ -2141,6 +2162,54 @@ def write_ccsdt_table() -> None:
     )
 
 
+def write_common_table() -> None:
+    """
+    Write the barrier errors on the reactions every model of a set shares,
+    with bootstrap intervals (scripts/checks/common_subset.py).
+
+    :return: None.
+    :rtype: None
+    """
+    rows = read_csv_rows(Path("data/benchmark/common_subset_mae.csv"))
+    sets = list(dict.fromkeys(row["set"] for row in rows))
+    counts = {row["set"]: row["n_reactions"] for row in rows}
+    header = " & ".join(
+        [
+            "Model",
+            *(
+                f"{name.capitalize()} ({counts[name]} reactions)"
+                for name in sets
+            ),
+        ]
+    )
+    lines = [
+        r"\begin{tabular}{@{}l" + "r" * len(sets) + "@{}}",
+        r"\toprule",
+        header + r" \\",
+        r"\midrule",
+    ]
+    for engine, name, _, _ in ENGINES:
+        cells = []
+        for set_name in sets:
+            match = [
+                r
+                for r in rows
+                if r["set"] == set_name and r["engine"] == engine
+            ]
+            cells.append(
+                f"{float(match[0]['mae_kcal']):.2f} "
+                f"[{float(match[0]['ci_low_kcal']):.2f}, "
+                f"{float(match[0]['ci_high_kcal']):.2f}]"
+                if match
+                else "--"
+            )
+        lines.append(" & ".join([name, *cells]) + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    (GENERATED / "common_table.tex").write_text(
+        "\n".join(lines) + "\n", encoding="utf-8"
+    )
+
+
 def main() -> None:
     """
     Draw every figure and write the number tables.
@@ -2163,6 +2232,7 @@ def main() -> None:
     write_network_table()
     write_noise_table()
     write_ccsdt_table()
+    write_common_table()
 
 
 if __name__ == "__main__":

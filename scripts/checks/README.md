@@ -292,3 +292,54 @@ Startup on them), and take about one hour each on four processes.
 ```bash
 PYTHONPATH=src .venv/bin/python scripts/checks/ccsdt_single_points.py
 ```
+
+## dft_saddles.py
+
+Saddle points on the DFT surface for the three small systems, started from
+every engine's confirmed saddle (72 starts, 20 reactions). Runs the refine
+stages with the `dft` engine (species relaxed and vibrated with DFT, so the
+results in `results/refine/<system>/dft/` give a true DFT network), but the
+reaction search is seed-only: endpoints (reused across seeds of a pair),
+Sella, frequencies, end check. A seed whose saddle lands within 0.02
+kcal/mol of an earlier confirmed one stops after Sella. One row per seed,
+with ORCA calls per stage, in `results/dft_saddles/<system>/seeds.jsonl`.
+About 13 s per gradient on four processes; the full run takes most of a
+day. Resumable.
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/checks/dft_saddles.py \
+    --system hcooh --system hcho_nh3
+```
+
+## Other levels of theory
+
+`dft_single_points.py --model ... --label ...` runs another method on the
+same structures into `results/<label>/`, and `dft_compare.py --label ...
+--out-name ...` compares against it. Used for BLYP on ANI-1xnr's
+structures; `ani_blyp_split.py` then splits ANI-1xnr's error into the fit
+(ANI minus BLYP) and the level (BLYP minus wB97M-V), written to
+`data/benchmark/ani_blyp_split.csv`.
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/checks/dft_single_points.py \
+    --engine ani1xnr --model "BLYP def2-TZVPP def2/J" --label blyp_sp
+PYTHONPATH=src .venv/bin/python scripts/checks/dft_compare.py \
+    --engine ani1xnr --label blyp_sp --out-name blyp_compare.csv
+.venv/bin/python scripts/checks/ani_blyp_split.py
+```
+
+## noise_formula.py, common_subset.py, radical_bound.py
+
+Checks from the review of 2026-12-07, all on stored data:
+`noise_formula.py` sets the closed form Phi(-gap / (sqrt(2) sigma)) beside
+the simulated noise results; `common_subset.py` gives each engine's barrier
+error on the reactions every engine of a set shares, with bootstrap
+intervals; `radical_bound.py` bounds the rate of the homolyses freeze left
+out (detailed balance with the gas-kinetic collision rate). Outputs in
+`data/benchmark/`.
+
+```bash
+.venv/bin/python scripts/checks/noise_formula.py
+.venv/bin/python scripts/checks/common_subset.py
+.venv/bin/python scripts/checks/radical_bound.py
+```
