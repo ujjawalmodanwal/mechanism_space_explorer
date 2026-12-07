@@ -14,6 +14,7 @@ three hues cannot be told apart when markers share a row.
 
 import csv
 import json
+import re
 from collections import Counter
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -24,6 +25,7 @@ matplotlib.use("pdf")
 import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
+from matplotlib.legend_handler import HandlerTuple
 from matplotlib.lines import Line2D
 from matplotlib.patches import Circle, FancyArrowPatch, Patch, Rectangle
 from matplotlib.path import Path as CurvePath
@@ -48,16 +50,22 @@ ENGINES = (
     ("xtb", "GFN2-xTB", BLUE, "o"),
     ("uma", "UMA", ORANGE, "s"),
     ("mace", "MACE-OMol25", ORANGE, "^"),
-    ("aimnet", "AIMNet2-NSE", AQUA, "P"),
-    ("ani1xnr", "ANI-1xnr", AQUA, "X"),
+    ("aimnet", "AIMNet2-NSE", AQUA, "D"),
+    ("ani1xnr", "ANI-1xnr", AQUA, "v"),
 )
 OUTCOMES = (
-    ("confirmed", "confirmed saddle", {"color": "#3a3a37"}),
-    ("barrierless", "no barrier", {"color": "#9a9893"}),
-    ("elsewhere", "saddle leads elsewhere", {"color": WASH, "hatch": "//////"}),
+    ("confirmed", "confirmed saddle point", {"color": "#3a3a37"}),
+    ("barrierless", "barrierless", {"color": "#9a9893"}),
+    (
+        "elsewhere",
+        "saddle connects other minima",
+        {"color": WASH, "hatch": "//////"},
+    ),
     ("failed", "search failed", {"color": WASH, "hatch": "\\\\\\\\\\\\"}),
-    ("radical", "radical: not computable", {"color": "#ffffff"}),
+    ("radical", "open-shell step: out of scope", {"color": "#ffffff"}),
 )
+FAMILY_COLOURS = (BLUE, ORANGE, AQUA)
+TUPLE_HANDLER = {tuple: HandlerTuple(ndivide=None, pad=0.35)}
 STATUS_OUTCOME = {
     "confirmed": "confirmed",
     "barrierless": "barrierless",
@@ -71,20 +79,69 @@ REACTION_ERRORS = (
     ("cpd_ma", "R001", r"CPD + MA $\to$ one-bond adduct"),
 )
 BARRIERS = (
-    ("hcooh", "R001", "1000.0", "HCOOH → CO$_2$ + H$_2$",
-     r"HCOOH $\to$ CO$_2$ + H$_2$", "1000", "dehydration faster"),
-    ("hcooh", "R002", "1000.0", "HCOOH → CO + H$_2$O",
-     r"HCOOH $\to$ CO + H$_2$O", "1000", "dehydration faster"),
-    ("hcho_nh3", "R004", "298.15", "HCHO + NH$_3$ → NH$_2$CH$_2$OH",
-     r"HCHO + NH$_3$ $\to$ NH$_2$CH$_2$OH", "298", "31.4; about 34"),
-    ("hcho_nh3", "R013", "298.15", "NH$_2$CH$_2$OH → CH$_2$NH + H$_2$O",
-     r"NH$_2$CH$_2$OH $\to$ CH$_2$NH + H$_2$O", "298", "55.0--55.9"),
-    ("hcho_nh3", "R006", "298.15", "HCHO → CO + H$_2$",
-     r"HCHO $\to$ CO + H$_2$", "298", "--"),
-    ("cpd_ma", "R038", "298.15", "Diels\u2013Alder, endo",
-     r"Diels--Alder, endo", "298", "endo faster"),
-    ("cpd_ma", "R008", "298.15", "Diels\u2013Alder, exo",
-     r"Diels--Alder, exo", "298", "exo $-$ endo = 2.2"),
+    (
+        "hcooh",
+        "R001",
+        "1000.0",
+        "HCOOH → CO$_2$ + H$_2$",
+        r"HCOOH $\to$ CO$_2$ + H$_2$",
+        "1000",
+        "dehydration faster",
+    ),
+    (
+        "hcooh",
+        "R002",
+        "1000.0",
+        "HCOOH → CO + H$_2$O",
+        r"HCOOH $\to$ CO + H$_2$O",
+        "1000",
+        "dehydration faster",
+    ),
+    (
+        "hcho_nh3",
+        "R004",
+        "298.15",
+        "HCHO + NH$_3$ → NH$_2$CH$_2$OH",
+        r"HCHO + NH$_3$ $\to$ NH$_2$CH$_2$OH",
+        "298",
+        "31.4; about 34",
+    ),
+    (
+        "hcho_nh3",
+        "R013",
+        "298.15",
+        "NH$_2$CH$_2$OH → CH$_2$NH + H$_2$O",
+        r"NH$_2$CH$_2$OH $\to$ CH$_2$NH + H$_2$O",
+        "298",
+        "55.0--55.9",
+    ),
+    (
+        "hcho_nh3",
+        "R006",
+        "298.15",
+        "HCHO → CO + H$_2$",
+        r"HCHO $\to$ CO + H$_2$",
+        "298",
+        "--",
+    ),
+    (
+        "cpd_ma",
+        "R038",
+        "298.15",
+        "Diels\u2013Alder, endo",
+        r"Diels--Alder, endo",
+        "298",
+        "endo faster",
+    ),
+    (
+        "cpd_ma",
+        "R008",
+        "298.15",
+        "Diels\u2013Alder, exo",
+        r"Diels--Alder, exo",
+        "298",
+        "exo $-$ endo = 2.2",
+    ),
 )
 LITERATURE_RANGES = {
     ("hcho_nh3", "R004"): (31.4, 34.0),
@@ -95,17 +152,28 @@ NETWORK_SYSTEMS = (
     ("hcho_nh3", "(b) HCHO + NH$_3$"),
 )
 SPECIES_LABELS = {
-    "CH2O2-2a71d22e": "HCOOH", "H2O-2ebfe80f": "H$_2$O",
-    "CO2-9d2ea55c": "CO$_2$", "H2-212475fb": "H$_2$",
-    "CO-72c368ed": "CO", "CH2O3-e08c66ff": "H$_2$CO$_3$",
-    "CH4O3-1b786c83": "HC(OH)$_3$", "CHO2-f92468da": "HOCO\u2022",
-    "CHO2-063d45b9": "HCOO\u2022", "H-34ba85c0": "H\u2022",
-    "CH3O3-f0971681": "C(OH)$_3$\u2022", "CH2O-021b6208": "HCHO",
-    "H3N-1414a4ee": "NH$_3$", "CH2O-63452dc2": "HCOH",
-    "CH3N-109a8232": "CH$_2$NH", "CH3NO-3bd83c2e": "HCONH$_2$",
-    "CH3NO-e12e7f58": "HN=CHOH", "CH4NO-e9e98c33": "HOCH$_2$NH\u2022",
-    "CH5NO-cfd9fd04": "NH$_2$CH$_2$OH", "CHNO-2ebc5e12": "HOCN",
-    "CHO-5e7af12d": "HCO\u2022", "H2N-7076b15f": "NH$_2$\u2022",
+    "CH2O2-2a71d22e": "HCOOH",
+    "H2O-2ebfe80f": "H$_2$O",
+    "CO2-9d2ea55c": "CO$_2$",
+    "H2-212475fb": "H$_2$",
+    "CO-72c368ed": "CO",
+    "CH2O3-e08c66ff": "H$_2$CO$_3$",
+    "CH4O3-1b786c83": "HC(OH)$_3$",
+    "CHO2-f92468da": "HOCO\u2022",
+    "CHO2-063d45b9": "HCOO\u2022",
+    "H-34ba85c0": "H\u2022",
+    "CH3O3-f0971681": "C(OH)$_3$\u2022",
+    "CH2O-021b6208": "HCHO",
+    "H3N-1414a4ee": "NH$_3$",
+    "CH2O-63452dc2": "HCOH",
+    "CH3N-109a8232": "CH$_2$NH",
+    "CH3NO-3bd83c2e": "HCONH$_2$",
+    "CH3NO-e12e7f58": "HN=CHOH",
+    "CH4NO-e9e98c33": "HOCH$_2$NH\u2022",
+    "CH5NO-cfd9fd04": "NH$_2$CH$_2$OH",
+    "CHNO-2ebc5e12": "HOCN",
+    "CHO-5e7af12d": "HCO\u2022",
+    "H2N-7076b15f": "NH$_2$\u2022",
 }
 COLUMN_DX, ROW_DY, NODE_R = 1.7, 0.62, 0.075
 
@@ -117,31 +185,33 @@ def apply_style() -> None:
     :return: None.
     :rtype: None
     """
-    plt.rcParams.update({
-        "font.family": "Arial",
-        "font.size": 8,
-        "mathtext.fontset": "custom",
-        "mathtext.rm": "Arial",
-        "mathtext.it": "Arial:italic",
-        "mathtext.bf": "Arial:bold",
-        "mathtext.cal": "Arial",
-        "mathtext.sf": "Arial",
-        "axes.edgecolor": AXIS,
-        "axes.linewidth": 0.6,
-        "axes.labelcolor": INK,
-        "axes.labelsize": 8,
-        "text.color": INK,
-        "xtick.color": INK2,
-        "ytick.color": INK2,
-        "xtick.labelsize": 7.5,
-        "ytick.labelsize": 7.5,
-        "xtick.major.size": 2.5,
-        "ytick.major.size": 0,
-        "xtick.major.width": 0.6,
-        "legend.frameon": False,
-        "legend.fontsize": 7.5,
-        "pdf.fonttype": 42,
-    })
+    plt.rcParams.update(
+        {
+            "font.family": "Arial",
+            "font.size": 9.5,
+            "mathtext.fontset": "custom",
+            "mathtext.rm": "Arial",
+            "mathtext.it": "Arial:italic",
+            "mathtext.bf": "Arial:bold",
+            "mathtext.cal": "Arial",
+            "mathtext.sf": "Arial",
+            "axes.edgecolor": AXIS,
+            "axes.linewidth": 0.6,
+            "axes.labelcolor": INK,
+            "axes.labelsize": 9.5,
+            "text.color": INK,
+            "xtick.color": INK2,
+            "ytick.color": INK2,
+            "xtick.labelsize": 9,
+            "ytick.labelsize": 9,
+            "xtick.major.size": 2.5,
+            "ytick.major.size": 0,
+            "xtick.major.width": 0.6,
+            "legend.frameon": False,
+            "legend.fontsize": 9,
+            "pdf.fonttype": 42,
+        }
+    )
 
 
 def tidy_axes(ax: plt.Axes) -> None:
@@ -191,9 +261,7 @@ def read_csv_rows(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(handle))
 
 
-def optional_float(
-    row: dict[str, str] | None, column: str
-) -> float | None:
+def optional_float(row: dict[str, str] | None, column: str) -> float | None:
     """
     Return one numeric cell from a CSV row, or None when missing or empty.
 
@@ -241,8 +309,7 @@ def dft_rows(system: str) -> dict[tuple[str, str], dict]:
     """
     path = Path("data") / system / "checks" / "dft_compare.csv"
     return {
-        (row["engine"], row["reaction_id"]): row
-        for row in read_csv_rows(path)
+        (row["engine"], row["reaction_id"]): row for row in read_csv_rows(path)
     }
 
 
@@ -366,7 +433,12 @@ def save(fig: plt.Figure, name: str) -> None:
 
 
 def draw_segment(
-    ax: plt.Axes, row: float, left: float, width: float, style: dict
+    ax: plt.Axes,
+    row: float,
+    left: float,
+    width: float,
+    style: dict,
+    height: float = 0.64,
 ) -> None:
     """
     Draw one stacked-bar segment with a surface gap around it.
@@ -381,13 +453,21 @@ def draw_segment(
     :type width: float
     :param style: Face colour and optional hatch.
     :type style: dict
+    :param height: Bar thickness in row units.
+    :type height: float
     :return: None.
     :rtype: None
     """
     edge = AXIS if style["color"] == "#ffffff" else "white"
     ax.barh(
-        row, width, left=left, height=0.64, color=style["color"],
-        edgecolor=edge, linewidth=0.8, hatch=style.get("hatch"),
+        row,
+        width,
+        left=left,
+        height=height,
+        color=style["color"],
+        edgecolor=edge,
+        linewidth=0.8,
+        hatch=style.get("hatch"),
         hatchcolor=INK2,
     )
 
@@ -401,8 +481,13 @@ def legend_patch(style: dict) -> Patch:
     :return: Legend patch.
     :rtype: Patch
     """
-    return Patch(facecolor=style["color"], edgecolor=AXIS, linewidth=0.5,
-                 hatch=style.get("hatch"), hatchcolor=INK2)
+    return Patch(
+        facecolor=style["color"],
+        edgecolor=AXIS,
+        linewidth=0.5,
+        hatch=style.get("hatch"),
+        hatchcolor=INK2,
+    )
 
 
 def figure_discovery() -> None:
@@ -412,13 +497,19 @@ def figure_discovery() -> None:
     :return: None.
     :rtype: None
     """
-    fig, ax = plt.subplots(figsize=(WIDTH_IN, 1.85), layout="constrained")
+    fig, ax = plt.subplots(figsize=(WIDTH_IN, 2.9), layout="constrained")
     parts = (
-        ("kept", "kept: becomes a reaction", {"color": "#3a3a37"}),
-        ("radicals", "rejected: two radicals",
-         {"color": WASH, "hatch": "//////"}),
-        ("changed", "rejected: changed when relaxed",
-         {"color": WASH, "hatch": "\\\\\\\\\\\\"}),
+        ("kept", "retained as a reaction", {"color": "#3a3a37"}),
+        (
+            "radicals",
+            "rejected: two or more radicals",
+            {"color": WASH, "hatch": "//////"},
+        ),
+        (
+            "changed",
+            "rejected: altered on relaxation",
+            {"color": WASH, "hatch": "\\\\\\\\\\\\"},
+        ),
     )
     for row, (system, _) in enumerate(SYSTEMS):
         stats, left = freeze_stats(system), 0
@@ -427,17 +518,24 @@ def figure_discovery() -> None:
             left += stats[key]
         hand = f", {stats['by_hand']} added by hand" if stats["by_hand"] else ""
         note = f"{stats['events']} events → {stats['reactions']} reactions"
-        ax.text(left + 8, row, note + hand, va="center", color=INK2,
-                fontsize=7.5)
+        ax.text(left + 8, row, note + hand, va="center", color=INK2, fontsize=9)
     ax.set_yticks(range(len(SYSTEMS)), [label for _, label in SYSTEMS])
     ax.invert_yaxis()
     ax.set_xlim(0, 1000)
     ax.set_xticks(range(0, 701, 100))
-    ax.set_xlabel("MD events (bond changes that lasted 50 fs)")
+    ax.set_xlabel(
+        "Reactive events (changes in bonding that have persisted for at "
+        "least 50 fs)"
+    )
     tidy_axes(ax)
     handles = [legend_patch(style) for _, _, style in parts]
-    fig.legend(handles, [name for _, name, _ in parts], ncol=3,
-               loc="outside upper left", handlelength=1.6)
+    fig.legend(
+        handles,
+        [name for _, name, _ in parts],
+        ncol=3,
+        loc="outside upper left",
+        handlelength=1.6,
+    )
     save(fig, "fig2_discovery")
 
 
@@ -448,33 +546,52 @@ def figure_outcomes() -> None:
     :return: None.
     :rtype: None
     """
-    fig, axes = plt.subplots(2, 2, figsize=(WIDTH_IN, 3.35),
-                             layout="constrained", sharey=True)
+    fig, axes = plt.subplots(
+        2, 2, figsize=(WIDTH_IN, 5.2), layout="constrained", sharey=True
+    )
     for ax, (system, label) in zip(axes.flat, SYSTEMS, strict=True):
         total = freeze_stats(system)["reactions"]
         for row, (engine, _, _, _) in enumerate(ENGINES):
             counts, left = outcome_counts(system, engine), 0
             if counts is None:
-                ax.text(0.2, row, "running", va="center", color=MUTED,
-                        style="italic")
+                ax.text(
+                    0.2,
+                    row,
+                    "running",
+                    va="center",
+                    color=MUTED,
+                    style="italic",
+                )
                 continue
             for key, _, style in OUTCOMES:
                 if counts[key]:
                     draw_segment(ax, row, left, counts[key], style)
                     left += counts[key]
-            ax.text(total * 1.02, row, f"{counts['confirmed']}/{total}",
-                    va="center", color=INK2, fontsize=7.5)
-        ax.set_title(f"{label} ({total} reactions)", fontsize=8, loc="left",
-                     color=INK)
+            ax.text(
+                total * 1.02,
+                row,
+                f"{counts['confirmed']}/{total}",
+                va="center",
+                color=INK2,
+                fontsize=9,
+            )
+        ax.set_title(
+            f"{label} ({total} reactions)", fontsize=10, loc="left", color=INK
+        )
         ax.set_xlim(0, total * 1.13)
         tidy_axes(ax)
     for ax in axes[1]:
-        ax.set_xlabel("Reactions")
+        ax.set_xlabel("Frozen reactions")
     axes[0, 0].set_yticks(range(len(ENGINES)), [n for _, n, _, _ in ENGINES])
     axes[0, 0].invert_yaxis()
     handles = [legend_patch(style) for _, _, style in OUTCOMES]
-    fig.legend(handles, [name for _, name, _ in OUTCOMES], ncol=5,
-               loc="outside upper left", handlelength=1.6)
+    fig.legend(
+        handles,
+        [name for _, name, _ in OUTCOMES],
+        ncol=3,
+        loc="outside upper left",
+        handlelength=1.6,
+    )
     save(fig, "fig3_outcomes")
 
 
@@ -486,9 +603,17 @@ def engine_handles() -> list[Line2D]:
     :rtype: list[Line2D]
     """
     return [
-        Line2D([], [], linestyle="none", marker=marker, color=color,
-               markeredgecolor="white", markeredgewidth=0.6, markersize=6,
-               label=name)
+        Line2D(
+            [],
+            [],
+            linestyle="none",
+            marker=marker,
+            color=color,
+            markeredgecolor="white",
+            markeredgewidth=0.6,
+            markersize=7.5,
+            label=name,
+        )
         for _, name, color, marker in ENGINES
     ]
 
@@ -502,7 +627,7 @@ def dodge(index: int) -> float:
     :return: Offset in row units.
     :rtype: float
     """
-    return (index - (len(ENGINES) - 1) / 2) * 0.13
+    return (index - (len(ENGINES) - 1) / 2) * 0.16
 
 
 def plot_engine_points(
@@ -540,10 +665,10 @@ def plot_engine_points(
                 linestyle="none",
                 marker=marker,
                 color=color,
-                markersize=6,
+                markersize=7.5,
                 markeredgecolor="white",
                 markeredgewidth=0.6,
-                zorder=3,
+                zorder=4,
             )
         if value is not None and dft_val is not None:
             ax.plot(
@@ -562,7 +687,7 @@ def plot_engine_points(
                 markerfacecolor="white",
                 markeredgecolor=color,
                 markeredgewidth=1.0,
-                markersize=5.5,
+                markersize=10,
                 zorder=3,
             )
 
@@ -584,24 +709,47 @@ def row_labels(ax: plt.Axes, labels: Sequence[str]) -> None:
     ax.set_ylim(len(labels) - 0.5, -0.5)
 
 
-def dft_handle() -> Line2D:
+def hollow_marker(color: str, marker: str, size: float = 7) -> Line2D:
     """
-    Build the legend marker representing DFT single-point values.
+    Build an open legend marker, as drawn for a DFT single point.
 
-    :return: Hollow circle legend handle.
+    :param color: Edge colour.
+    :type color: str
+    :param marker: Marker shape.
+    :type marker: str
+    :param size: Marker size in points.
+    :type size: float
+    :return: Hollow marker legend handle.
     :rtype: Line2D
     """
     return Line2D(
         [],
         [],
-        marker="o",
+        marker=marker,
         markerfacecolor="white",
-        markeredgecolor=INK2,
+        markeredgecolor=color,
         markeredgewidth=1.0,
-        markersize=5.5,
+        markersize=size,
         linestyle="none",
-        label="open: DFT on the model's shapes",
     )
+
+
+def paired_handles() -> list[tuple[Line2D, Line2D]]:
+    """
+    Build one legend key per engine: its filled and its open marker.
+
+    The filled marker stands for the model's own value and the open marker
+    of the same shape for DFT on that model's geometry, as in the plot.
+
+    :return: One (filled, open) marker pair per engine.
+    :rtype: list[tuple[Line2D, Line2D]]
+    """
+    return [
+        (filled, hollow_marker(color, marker, size=10))
+        for filled, (_, _, color, marker) in zip(
+            engine_handles(), ENGINES, strict=True
+        )
+    ]
 
 
 def draw_error_panel(
@@ -643,7 +791,7 @@ def draw_error_panel(
                 linestyle="none",
                 marker=marker,
                 color=color,
-                markersize=4.5,
+                markersize=6,
                 markeredgecolor="white",
                 markeredgewidth=0.5,
                 zorder=3,
@@ -656,7 +804,7 @@ def draw_error_panel(
             ha="left",
             va="center",
             color=MUTED,
-            fontsize=6.5,
+            fontsize=8,
         )
     row_labels(ax, [name for _, name, _, _ in ENGINES])
     ticks = [-30, -3, -1, 0, 1, 3, 30]
@@ -665,7 +813,7 @@ def draw_error_panel(
     ax.set_xticks(ticks)
     ax.xaxis.set_major_formatter(ScalarFormatter())
     ax.set_xlabel("Model minus DFT (kcal/mol)")
-    ax.set_title(title, loc="left", fontsize=8)
+    ax.set_title(title, loc="left", fontsize=10)
     tidy_axes(ax)
 
 
@@ -677,15 +825,14 @@ def figure_dft_errors() -> None:
     :rtype: None
     """
     tables = {system: dft_rows(system) for system, _ in SYSTEMS}
-    fig, (left, right) = plt.subplots(
-        1,
+    fig, (top, bottom) = plt.subplots(
         2,
-        figsize=(WIDTH_IN, 2.4),
+        1,
+        figsize=(WIDTH_IN, 6.6),
         layout="constrained",
-        sharey=True,
     )
-    draw_error_panel(left, tables, "barrier_error", "(a) Barriers")
-    draw_error_panel(right, tables, "reaction_error", "(b) Reaction energies")
+    draw_error_panel(top, tables, "barrier_error", "(a) Barriers")
+    draw_error_panel(bottom, tables, "reaction_error", "(b) Reaction energies")
     fig.legend(handles=engine_handles(), ncol=5, loc="outside upper left")
     save(fig, "fig4_dft")
 
@@ -705,8 +852,14 @@ def draw_literature(ax: plt.Axes, key: tuple[str, str], row: int) -> None:
     """
     if key in LITERATURE_RANGES:
         low, high = LITERATURE_RANGES[key]
-        ax.plot([low, high], [row + 0.4, row + 0.4], color=INK,
-                linewidth=2.2, zorder=4, solid_capstyle="butt")
+        ax.plot(
+            [low, high],
+            [row + 0.4, row + 0.4],
+            color=INK,
+            linewidth=2.2,
+            zorder=4,
+            solid_capstyle="butt",
+        )
 
 
 def figure_barriers() -> None:
@@ -716,11 +869,9 @@ def figure_barriers() -> None:
     :return: None.
     :rtype: None
     """
-    fig, ax = plt.subplots(figsize=(WIDTH_IN, 3.0), layout="constrained")
+    fig, ax = plt.subplots(figsize=(WIDTH_IN, 6.8), layout="constrained")
     labels = []
-    for row, (system, rid, temp, label, _, t_label, _) in enumerate(
-        BARRIERS
-    ):
+    for row, (system, rid, temp, label, _, t_label, _) in enumerate(BARRIERS):
         values = [
             summary_value(system, engine, rid, temp, "dg_act_fwd_kcal")
             for engine, _, _, _ in ENGINES
@@ -740,7 +891,7 @@ def figure_barriers() -> None:
                 ha="right",
                 va="center",
                 color=MUTED,
-                fontsize=7,
+                fontsize=8.5,
                 style="italic",
                 bbox={
                     "facecolor": "white",
@@ -750,24 +901,26 @@ def figure_barriers() -> None:
             )
     row_labels(ax, labels)
     ax.set_xlim(0, 125)
-    ax.set_xlabel(
-        "Forward free-energy barrier (kcal/mol), from the "
-        "separated reacting molecules at 1 atm"
-    )
+    ax.set_xlabel("Forward free-energy barrier (kcal/mol)")
     tidy_axes(ax)
-    literature = Line2D(
-        [],
-        [],
-        color=INK,
-        linewidth=2.2,
-        solid_capstyle="butt",
-        label="literature values (guide)",
-    )
+    literature = Line2D([], [], color=INK, linewidth=2.2, solid_capstyle="butt")
     fig.legend(
-        handles=[*engine_handles(), literature, dft_handle()],
-        ncol=4,
+        handles=[*paired_handles(), literature],
+        labels=[
+            *(name for _, name, _, _ in ENGINES),
+            "literature value (guide)",
+        ],
+        handler_map=TUPLE_HANDLER,
+        ncol=3,
         loc="outside upper left",
-        columnspacing=1.2,
+        columnspacing=1.6,
+        handlelength=2.6,
+        title=(
+            "Filled marker: the model's own barrier.   Open marker of the "
+            "same shape: DFT on the model's geometry."
+        ),
+        title_fontsize=9,
+        alignment="left",
     )
     save(fig, "fig5_barriers")
 
@@ -869,7 +1022,7 @@ def draw_selectivity(
                 markerfacecolor="white",
                 markeredgecolor=color,
                 markeredgewidth=1.0,
-                markersize=5.5,
+                markersize=7,
                 zorder=4,
             )
         if value is None:
@@ -879,7 +1032,7 @@ def draw_selectivity(
                 note,
                 va="center",
                 color=MUTED,
-                fontsize=7,
+                fontsize=8.5,
                 style="italic",
             )
             continue
@@ -908,7 +1061,7 @@ def draw_selectivity(
             va="center",
             ha="left" if value >= 0 else "right",
             color=INK2,
-            fontsize=7.5,
+            fontsize=9,
         )
         placed.append(text_artist)
     ax.axvline(0, color=INK2, linewidth=0.8)
@@ -967,8 +1120,8 @@ def figure_selectivity() -> None:
     :return: None.
     :rtype: None
     """
-    fig, (left, right) = plt.subplots(
-        1, 2, figsize=(WIDTH_IN, 2.1), layout="constrained", sharey=True
+    fig, (top, bottom) = plt.subplots(
+        2, 1, figsize=(WIDTH_IN, 5.8), layout="constrained"
     )
     hcooh_pairs = (
         ("hcooh", "R002", "1000.0"),
@@ -976,59 +1129,70 @@ def figure_selectivity() -> None:
     )
     hcooh = selectivity(hcooh_pairs)
     hcooh_dft = dft_selectivity(hcooh_pairs)
-    left_texts = draw_selectivity(
-        left, hcooh, [""] * len(ENGINES), dft=hcooh_dft
+    top_texts = draw_selectivity(top, hcooh, [""] * len(ENGINES), dft=hcooh_dft)
+    top.set_xlim(-19, 14)
+    top.set_xlabel(
+        "Dehydration barrier minus decarboxylation barrier (kcal/mol)"
     )
-    left.set_xlim(-19, 14)
-    left.set_xlabel("Dehydration minus decarboxylation barrier (kcal/mol)")
-    left.set_title("(a) HCOOH at 1000 K", loc="left", fontsize=8)
+    top.set_title("(a) HCOOH at 1000 K", loc="left", fontsize=10)
     diels_pairs = (
         ("cpd_ma", "R008", "298.15"),
         ("cpd_ma", "R038", "298.15"),
     )
     diels = selectivity(diels_pairs)
     diels_dft = dft_selectivity(diels_pairs)
-    right_texts = draw_selectivity(
-        right, diels, ["", "", "", "", "no saddle found"], dft=diels_dft
+    bottom_texts = draw_selectivity(
+        bottom, diels, ["", "", "", "", "no saddle found"], dft=diels_dft
     )
-    right.axvline(2.2, color=INK, linewidth=0.9, linestyle=(0, (3, 2)))
-    right.text(2.28, -0.42, "reported 2.2", fontsize=7, color=INK, va="bottom")
-    right.set_xlim(-0.5, 3.4)
-    right.set_xlabel("Exo minus endo barrier (kcal/mol)")
-    right.set_title("(b) Diels\u2013Alder at 298 K", loc="left", fontsize=8)
-    for ax in (left, right):
+    bottom.axvline(2.2, color=INK, linewidth=0.9, linestyle=(0, (3, 2)))
+    bottom.text(
+        2.25, -0.42, "reported 2.2", fontsize=8.5, color=INK, va="bottom"
+    )
+    bottom.set_xlim(-0.5, 3.4)
+    bottom.set_xlabel("Exo barrier minus endo barrier (kcal/mol)")
+    bottom.set_title("(b) Diels\u2013Alder at 298 K", loc="left", fontsize=10)
+    for ax in (top, bottom):
         ax.set_ylim(len(ENGINES) - 0.2, -0.6)
+    bars = tuple(
+        Patch(facecolor=color, edgecolor="white") for color in FAMILY_COLOURS
+    )
+    rings = tuple(hollow_marker(color, "o") for color in FAMILY_COLOURS)
     fig.legend(
-        handles=[dft_handle()], loc="outside upper right", frameon=False
+        handles=[bars, rings],
+        labels=[
+            "bar: the model's own difference",
+            "open circle: DFT on the model's geometry",
+        ],
+        handler_map=TUPLE_HANDLER,
+        ncol=2,
+        loc="outside upper left",
+        handlelength=3.2,
+        columnspacing=2.0,
     )
-    left_min, left_max = widen_selectivity_xlim(
-        fig, left, left_texts, hcooh_dft
-    )
-    _, right_max = widen_selectivity_xlim(
-        fig, right, right_texts, diels_dft
-    )
-    left.text(
-        left_min + 0.5,
+    top_min, top_max = widen_selectivity_xlim(fig, top, top_texts, hcooh_dft)
+    _, bottom_max = widen_selectivity_xlim(fig, bottom, bottom_texts, diels_dft)
+    top.text(
+        top_min + 0.5,
         4.62,
         "← dehydration faster (literature)",
-        fontsize=7,
+        fontsize=8.5,
         color=INK2,
         va="center",
     )
-    left.text(
-        left_max - 0.5,
+    top.text(
+        top_max - 0.5,
         4.62,
         "decarboxylation faster →",
-        fontsize=7,
+        fontsize=8.5,
         color=INK2,
         va="center",
         ha="right",
     )
-    right.text(
-        right_max - 0.05,
+    bottom.text(
+        bottom_max - 0.05,
         4.62,
         "endo faster →",
-        fontsize=7,
+        fontsize=8.5,
         color=INK2,
         va="center",
         ha="right",
@@ -1088,7 +1252,8 @@ def kept_reactions(system: str, engine: str) -> set[str]:
     rows, ok = latest_rows(path), species_ok(system, engine)
     _, candidates = candidate_list(system)
     return {
-        c["reaction_id"] for c in candidates
+        c["reaction_id"]
+        for c in candidates
         if rows[c["reaction_id"]]["status"] in ("confirmed", "barrierless")
         and set(c["reactant_keys"]) | set(c["product_keys"]) <= ok
     }
@@ -1123,12 +1288,16 @@ def order_column(graph: nx.Graph, nodes: Sequence[tuple]) -> list[tuple]:
     :rtype: list[tuple]
     """
     sub = graph.subgraph(nodes)
-    parts = sorted(nx.connected_components(sub), key=lambda c: (-len(c),
-                                                                min(c)))
+    parts = sorted(
+        nx.connected_components(sub), key=lambda c: (-len(c), min(c))
+    )
     ordered: list[tuple] = []
     for part in parts:
-        start = min(n for n in part if sub.degree(n) <= 1) if len(part) > 1 \
+        start = (
+            min(n for n in part if sub.degree(n) <= 1)
+            if len(part) > 1
             else next(iter(part))
+        )
         ordered += list(nx.dfs_preorder_nodes(sub.subgraph(part), start))
     return ordered
 
@@ -1156,8 +1325,13 @@ def place_component(
     levels = list(nx.topological_generations(digraph.subgraph(nodes)))
     rows = max(len(level) for level in levels)
     for depth, level in enumerate(levels):
-        side = ("left" if depth == 0 else
-                "right" if depth == len(levels) - 1 else "above")
+        side = (
+            "left"
+            if depth == 0
+            else "right"
+            if depth == len(levels) - 1
+            else "above"
+        )
         for index, node in enumerate(sorted(level)):
             offset = (rows - len(level)) / 2 + index
             layout[node] = (depth * COLUMN_DX, top - offset * 0.42, side)
@@ -1186,8 +1360,11 @@ def network_layout(start: tuple, candidates: Sequence[dict]) -> dict:
     for level in sorted(set(depth.values()) - {0}):
         column = order_column(graph, [n for n in main if depth[n] == level])
         for index, node in enumerate(column):
-            layout[node] = (level * COLUMN_DX,
-                            ((len(column) - 1) / 2 - index) * ROW_DY, "right")
+            layout[node] = (
+                level * COLUMN_DX,
+                ((len(column) - 1) / 2 - index) * ROW_DY,
+                "right",
+            )
     top = min(y for _, y, _ in layout.values()) - 0.95
     others = [c for c in nx.connected_components(graph) if start not in c]
     for part in sorted(others, key=min):
@@ -1236,17 +1413,31 @@ def draw_badges(ax: plt.Axes, centre: np.ndarray, kept: Sequence[bool]) -> None:
     """
     side, pitch = 0.075, 0.095
     width = pitch * (len(ENGINES) - 1) + side
-    ax.add_patch(Rectangle(centre - np.array([width / 2 + 0.02,
-                                              side / 2 + 0.02]),
-                           width + 0.04, side + 0.04, facecolor="white",
-                           edgecolor="none", zorder=3.5))
-    for index, ((_, _, color, _), flag) in enumerate(zip(ENGINES, kept,
-                                                         strict=True)):
-        corner = centre + np.array([(index - 2) * pitch - side / 2,
-                                    -side / 2])
-        ax.add_patch(Rectangle(corner, side, side, zorder=4, linewidth=0.5,
-                               facecolor=color if flag else "white",
-                               edgecolor=color if flag else AXIS))
+    ax.add_patch(
+        Rectangle(
+            centre - np.array([width / 2 + 0.02, side / 2 + 0.02]),
+            width + 0.04,
+            side + 0.04,
+            facecolor="white",
+            edgecolor="none",
+            zorder=3.5,
+        )
+    )
+    for index, ((_, _, color, _), flag) in enumerate(
+        zip(ENGINES, kept, strict=True)
+    ):
+        corner = centre + np.array([(index - 2) * pitch - side / 2, -side / 2])
+        ax.add_patch(
+            Rectangle(
+                corner,
+                side,
+                side,
+                zorder=4,
+                linewidth=0.5,
+                facecolor=color if flag else "white",
+                edgecolor=color if flag else AXIS,
+            )
+        )
 
 
 def badge_spot(points: tuple, taken: list[np.ndarray]) -> np.ndarray:
@@ -1265,16 +1456,21 @@ def badge_spot(points: tuple, taken: list[np.ndarray]) -> np.ndarray:
     spot = None
     for s in (0.5, 0.38, 0.62, 0.28, 0.72, 0.2, 0.8):
         spot = (1 - s) ** 2 * a + 2 * (1 - s) * s * ctrl + s**2 * b
-        if all(abs(spot[0] - c[0]) > 2 * half_w or
-               abs(spot[1] - c[1]) > 2 * half_h for c in taken):
+        if all(
+            abs(spot[0] - c[0]) > 2 * half_w or abs(spot[1] - c[1]) > 2 * half_h
+            for c in taken
+        ):
             break
     taken.append(spot)
     return spot
 
 
 def draw_step(
-    ax: plt.Axes, points: tuple, taken: list[np.ndarray], helper: bool,
-    kept: Sequence[bool]
+    ax: plt.Axes,
+    points: tuple,
+    taken: list[np.ndarray],
+    helper: bool,
+    kept: Sequence[bool],
 ) -> None:
     """
     Draw one step as an arrow with its row of engine squares.
@@ -1293,12 +1489,19 @@ def draw_step(
     :rtype: None
     """
     a, ctrl, b = points
-    path = CurvePath([a, ctrl, b], [CurvePath.MOVETO, CurvePath.CURVE3,
-                                    CurvePath.CURVE3])
-    ax.add_patch(FancyArrowPatch(
-        path=path, arrowstyle="-|>,head_length=3.2,head_width=1.6",
-        color=INK2, linewidth=0.7, zorder=2,
-        linestyle=(0, (2.5, 1.5)) if helper else "-"))
+    path = CurvePath(
+        [a, ctrl, b], [CurvePath.MOVETO, CurvePath.CURVE3, CurvePath.CURVE3]
+    )
+    ax.add_patch(
+        FancyArrowPatch(
+            path=path,
+            arrowstyle="-|>,head_length=3.2,head_width=1.6",
+            color=INK2,
+            linewidth=0.7,
+            zorder=2,
+            linestyle=(0, (2.5, 1.5)) if helper else "-",
+        )
+    )
     draw_badges(ax, badge_spot(points, taken), kept)
 
 
@@ -1319,15 +1522,30 @@ def draw_node(ax: plt.Axes, node: tuple, place: tuple, is_start: bool) -> None:
     """
     x, y, side = place
     dark = "#3a3a37"
-    ax.add_patch(Circle((x, y), NODE_R, zorder=5, linewidth=0.8,
-                        facecolor=dark if is_start else "white",
-                        edgecolor=dark if is_start else INK2))
-    spot = {"left": (x - 0.16, y, "right", "center"),
-            "right": (x + 0.16, y, "left", "center"),
-            "above": (x, y + 0.13, "center", "bottom")}[side]
-    ax.text(spot[0], spot[1], state_label(node), ha=spot[2], va=spot[3],
-            fontsize=7 if is_start else 6.5,
-            fontweight="bold" if is_start else "normal")
+    ax.add_patch(
+        Circle(
+            (x, y),
+            NODE_R,
+            zorder=5,
+            linewidth=0.8,
+            facecolor=dark if is_start else "white",
+            edgecolor=dark if is_start else INK2,
+        )
+    )
+    spot = {
+        "left": (x - 0.16, y, "right", "center"),
+        "right": (x + 0.16, y, "left", "center"),
+        "above": (x, y + 0.13, "center", "bottom"),
+    }[side]
+    ax.text(
+        spot[0],
+        spot[1],
+        state_label(node),
+        ha=spot[2],
+        va=spot[3],
+        fontsize=8.5 if is_start else 8,
+        fontweight="bold" if is_start else "normal",
+    )
 
 
 def draw_network(ax: plt.Axes, system: str, title: str) -> None:
@@ -1347,8 +1565,10 @@ def draw_network(ax: plt.Axes, system: str, title: str) -> None:
     layout = network_layout(start, candidates)
     pos = {k: np.array(v[:2]) for k, v in layout.items()}
     kept = {e: kept_reactions(system, e) for e, _, _, _ in ENGINES}
-    groups = Counter(frozenset((tuple(c["state_a"]), tuple(c["state_b"])))
-                     for c in candidates)
+    groups = Counter(
+        frozenset((tuple(c["state_a"]), tuple(c["state_b"])))
+        for c in candidates
+    )
     seen: Counter = Counter()
     taken: list[np.ndarray] = []
     for c in candidates:
@@ -1359,9 +1579,13 @@ def draw_network(ax: plt.Axes, system: str, title: str) -> None:
         bend = 0.0
         if abs(pos[a][0] - pos[b][0]) < 1e-6 and a != start:
             bend = 0.5 if (pos[b] - pos[a])[1] > 0 else -0.5
-        draw_step(ax, edge_curve(pos[a], pos[b], offset, bend), taken,
-                  bool(set(c["reactant_keys"]) & set(c["product_keys"])),
-                  [c["reaction_id"] in kept[e] for e, _, _, _ in ENGINES])
+        draw_step(
+            ax,
+            edge_curve(pos[a], pos[b], offset, bend),
+            taken,
+            bool(set(c["reactant_keys"]) & set(c["product_keys"])),
+            [c["reaction_id"] in kept[e] for e, _, _, _ in ENGINES],
+        )
     for node, place in layout.items():
         draw_node(ax, node, place, node == start)
     xs = [p[0] for p in pos.values()]
@@ -1371,35 +1595,74 @@ def draw_network(ax: plt.Axes, system: str, title: str) -> None:
     ax.set_aspect("equal")
     ax.set_anchor("N")
     ax.axis("off")
-    ax.set_title(title, loc="left", fontsize=8)
+    ax.set_title(title, loc="left", fontsize=10)
+
+
+def badge_key(position: int) -> tuple[Patch, ...]:
+    """
+    Legend key for one engine: the row of squares with only its own filled.
+
+    :param position: Engine position in ENGINES.
+    :type position: int
+    :return: One square per engine, as drawn on each step.
+    :rtype: tuple[Patch, ...]
+    """
+    return tuple(
+        Patch(
+            facecolor=color if index == position else "white",
+            edgecolor=color if index == position else AXIS,
+            linewidth=0.5,
+        )
+        for index, (_, _, color, _) in enumerate(ENGINES)
+    )
 
 
 def figure_networks() -> None:
     """
     Figure: the frozen networks with each engine's verdict per step.
 
+    Each system goes to its own file so that its network can fill the text
+    width; the key sits above the first one.
+
     :return: None.
     :rtype: None
     """
-    fig, axes = plt.subplots(1, 2, figsize=(WIDTH_IN, 3.75),
-                             layout="constrained",
-                             gridspec_kw={"width_ratios": [1.0, 1.12]})
-    for ax, (system, title) in zip(axes, NETWORK_SYSTEMS, strict=True):
+    for part, (system, title), height in zip(
+        "ab", NETWORK_SYSTEMS, (6.0, 6.2), strict=True
+    ):
+        fig, ax = plt.subplots(figsize=(WIDTH_IN, height), layout="constrained")
         draw_network(ax, system, title)
-    squares = [Patch(facecolor=color, edgecolor=color, label=name)
-               for _, name, color, _ in ENGINES]
-    squares.append(Patch(facecolor="white", edgecolor=AXIS,
-                         label="not kept"))
+        if part == "a":
+            network_key(fig)
+        save(fig, f"fig_networks_{part}")
+
+
+def network_key(fig: plt.Figure) -> None:
+    """
+    Add the key of the network figure: one square row per engine, two lines.
+
+    :param fig: Figure that receives the key.
+    :type fig: plt.Figure
+    :return: None.
+    :rtype: None
+    """
     lines = [
-        Line2D([], [], color=INK2, linewidth=0.8, label="step"),
-        Line2D([], [], color=INK2, linewidth=0.8, linestyle=(0, (2.5, 1.5)),
-               label="a helper molecule takes part"),
+        Line2D([], [], color=INK2, linewidth=0.8),
+        Line2D([], [], color=INK2, linewidth=0.8, linestyle=(0, (2.5, 1.5))),
     ]
-    fig.legend(handles=squares, ncol=6, loc="outside upper left",
-               handlelength=1.2, columnspacing=1.1)
-    fig.legend(handles=lines, ncol=2, loc="outside lower left",
-               handlelength=1.8)
-    save(fig, "fig_networks")
+    fig.legend(
+        handles=[*(badge_key(index) for index in range(len(ENGINES))), *lines],
+        labels=[
+            *(f"{name} kept the step" for _, name, _, _ in ENGINES),
+            "elementary step",
+            "assisted step (a molecule is consumed and regenerated)",
+        ],
+        handler_map={tuple: HandlerTuple(ndivide=None, pad=0.15)},
+        ncol=2,
+        loc="outside upper left",
+        handlelength=4.2,
+        columnspacing=1.6,
+    )
 
 
 def tex_value(value: float | None) -> str:
@@ -1457,7 +1720,8 @@ def write_number_table() -> None:
         r"\midrule",
         (
             r"\multicolumn{8}{l}"
-            r"{\emph{Reaction energy, model minus DFT on its own shapes}}\\"
+            r"{\emph{Reaction energy, model minus DFT on the model's "
+            r"geometry}}\\"
         ),
     ]
     for system, rid, tex in REACTION_ERRORS:
@@ -1477,7 +1741,7 @@ def write_number_table() -> None:
     lines.append(r"\addlinespace")
     lines.append(
         r"\multicolumn{8}{l}"
-        r"{\emph{Forward barrier, DFT on each model's shapes}}\\"
+        r"{\emph{Forward barrier, DFT on each model's geometry}}\\"
     )
     for system, rid, temp, _, tex, t_label, literature in BARRIERS:
         values = [
@@ -1539,14 +1803,340 @@ def write_dft_table() -> None:
             )
             is not None
         ]
-        fmax_cell = (
-            f"{min(fmaxs):.2f}--{max(fmaxs):.2f}" if fmaxs else "--"
-        )
-        lines.append(
-            " & ".join([display_name, *cells, fmax_cell]) + r" \\"
-        )
+        fmax_cell = f"{min(fmaxs):.2f}--{max(fmaxs):.2f}" if fmaxs else "--"
+        lines.append(" & ".join([display_name, *cells, fmax_cell]) + r" \\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     (GENERATED / "dft_table.tex").write_text(
+        "\n".join(lines) + "\n", encoding="utf-8"
+    )
+
+
+YIELD_PANELS = (
+    ("hcooh", "1000.0", "(a) HCOOH, 1000 K"),
+    ("hcooh_h2o", "1000.0", "(b) HCOOH + H$_2$O, 1000 K"),
+    ("hcho_nh3", "298.15", "(c) HCHO + NH$_3$, 298 K"),
+    ("hcho_nh3", "600.0", "(d) HCHO + NH$_3$, 600 K"),
+    ("cpd_ma", "298.15", "(e) CPD + MA, 298 K"),
+    ("cpd_ma", "493.15", "(f) CPD + MA, 493 K"),
+)
+PRODUCT_STYLES = (
+    {"color": "#3a3a37"},
+    {"color": "#9a9893"},
+    {"color": WASH, "hatch": "//////"},
+)
+UNREACTED = "unreacted"
+UNREACTED_STYLE = {"color": "#ffffff"}
+STEREO_LABELS = {
+    "C9H8O3-a4746096-se8f7eaae": "endo adduct",
+    "C9H8O3-a4746096-sa526c411": "exo adduct",
+}
+NOISE_LEVELS = ("0.5", "1.0", "2.0", "3.0")
+NOISE_TWIN = "uma"
+
+
+def product_label(state: str) -> str:
+    """
+    Readable name of a whole-box state, for legends and tables.
+
+    :param state: State id, species keys joined by `` + ``.
+    :type state: str
+    :return: Names joined by `` + ``, repeats counted (``2 H$_2$O``).
+    :rtype: str
+    """
+    if state == "no_reaction":
+        return "none"
+    parts = []
+    for key, count in Counter(state.split(" + ")).items():
+        name = STEREO_LABELS.get(key) or SPECIES_LABELS.get(key, key)
+        parts.append(f"{count} {name}" if count > 1 else name)
+    return " + ".join(parts)
+
+
+def network_yields(system: str, temperature: str) -> dict[str, dict]:
+    """
+    Yields after one hour per network, from network_yields.csv.
+
+    :param system: System name.
+    :type system: str
+    :param temperature: Temperature as written in the CSV (``298.15``).
+    :type temperature: str
+    :return: Yield per state, per network name.
+    :rtype: dict[str, dict]
+    """
+    path = Path("data") / system / "checks" / "network_yields.csv"
+    out: dict[str, dict] = {}
+    for row in read_csv_rows(path):
+        if row["temperature_k"] == temperature:
+            out.setdefault(row["network"], {})[row["state"]] = float(
+                row["yield"]
+            )
+    return out
+
+
+def draw_yield_panel(
+    ax: plt.Axes, system: str, temperature: str, title: str
+) -> None:
+    """
+    One panel of stacked yields: each model above its DFT twin.
+
+    :param ax: Target axes.
+    :type ax: plt.Axes
+    :param system: System name.
+    :type system: str
+    :param temperature: Temperature as written in the CSV.
+    :type temperature: str
+    :param title: Panel title.
+    :type title: str
+    :return: None.
+    :rtype: None
+    """
+    yields = network_yields(system, temperature)
+    totals: Counter = Counter()
+    for shares in yields.values():
+        totals.update({s: v for s, v in shares.items() if s != UNREACTED})
+    order = [state for state, _ in totals.most_common()] + [UNREACTED]
+    styles = {
+        state: PRODUCT_STYLES[min(rank, len(PRODUCT_STYLES) - 1)]
+        for rank, state in enumerate(order[:-1])
+    }
+    styles[UNREACTED] = UNREACTED_STYLE
+    ticks, labels = [], []
+    for row, (engine, name, _, _) in enumerate(ENGINES):
+        for offset, network, label in (
+            (-0.21, engine, name),
+            (0.21, f"dft_{engine}", "DFT-rescored"),
+        ):
+            left = 0.0
+            for state in order:
+                share = yields.get(network, {}).get(state, 0.0)
+                if share > 0:
+                    draw_segment(
+                        ax, row + offset, left, share, styles[state], 0.38
+                    )
+                    left += share
+            ticks.append(row + offset)
+            labels.append(label)
+    ax.set_yticks(ticks, labels)
+    for tick in ax.get_yticklabels()[1::2]:
+        tick.set_color(MUTED)
+    ax.set_xlim(0, 1)
+    ax.set_xticks([0, 0.25, 0.5, 0.75, 1], ["0", "", "50%", "", "100%"])
+    ax.invert_yaxis()
+    tidy_axes(ax)
+    ax.legend(
+        [legend_patch(styles[state]) for state in order],
+        [product_label(s) if s != UNREACTED else "unreacted" for s in order],
+        ncol=2,
+        loc="lower left",
+        bbox_to_anchor=(0, 1.0),
+        handlelength=1.2,
+        columnspacing=0.9,
+        borderaxespad=0.2,
+        fontsize=8.5,
+        title=title,
+        title_fontsize=10,
+        alignment="left",
+    )
+
+
+def figure_yields() -> None:
+    """
+    Figure 7: yields after one hour, each model and its DFT twin.
+
+    :return: None.
+    :rtype: None
+    """
+    fig, axes = plt.subplots(
+        3, 2, figsize=(WIDTH_IN, 7.9), layout="constrained"
+    )
+    for ax, (system, temp, title) in zip(axes.flat, YIELD_PANELS, strict=True):
+        draw_yield_panel(ax, system, temp, title)
+    for ax in axes[:, 1]:
+        ax.tick_params(labelleft=False)
+    for ax in axes[2]:
+        ax.set_xlabel("Population after 1 h")
+    save(fig, "fig_yields")
+
+
+def checks_rows(system: str, name: str) -> list[dict[str, str]]:
+    """
+    Rows of one network comparison table of a system.
+
+    :param system: System name.
+    :type system: str
+    :param name: CSV file name in data/<system>/checks/.
+    :type name: str
+    :return: CSV rows.
+    :rtype: list[dict[str, str]]
+    """
+    return read_csv_rows(Path("data") / system / "checks" / name)
+
+
+def agreement_cell(row: dict[str, str] | None) -> str:
+    """
+    Table cell for one E2 comparison: does the main product match?
+
+    :param row: One network_agreement.csv row, or None.
+    :type row: dict[str, str] or None
+    :return: ``same``, a bold ``differs``, or ``--``.
+    :rtype: str
+    """
+    if row is None:
+        return "--"
+    return (
+        "same" if row["same_major_product"] == "True" else (r"\textbf{differs}")
+    )
+
+
+def write_network_table() -> None:
+    """
+    Write the main-product agreement table for every panel of Fig. 7.
+
+    :return: None.
+    :rtype: None
+    """
+    header = " & ".join(
+        [
+            "System, $T$",
+            *(name for _, name, _, _ in ENGINES),
+            "Main product, UMA (DFT-rescored)",
+        ]
+    )
+    lines = [
+        r"\begin{tabular}{@{}l*{5}{c}l@{}}",
+        r"\toprule",
+        header + r" \\",
+    ]
+    blocks = (
+        ("energy", "Each model against its DFT-rescored network"),
+        ("arrows", "Each DFT-rescored network against that of UMA"),
+    )
+    for kind, heading in blocks:
+        lines += [
+            r"\midrule",
+            rf"\multicolumn{{7}}{{@{{}}l}}{{\emph{{{heading}}}}} \\",
+        ]
+        for system, temp, title in YIELD_PANELS:
+            rows = {
+                (r["comparison"], r["network"].removeprefix("dft_")): r
+                for r in checks_rows(system, "network_agreement.csv")
+                if r["temperature_k"] == temp
+            }
+            cells = [
+                agreement_cell(rows.get((kind, engine)))
+                if not (kind == "arrows" and engine == NOISE_TWIN)
+                else "--"
+                for engine, _, _, _ in ENGINES
+            ]
+            uma = rows[("energy", NOISE_TWIN)]["reference_major_product"]
+            label = title.split(") ", 1)[1]
+            lines.append(
+                " & ".join([label, *cells, product_label(uma)]) + r" \\"
+            )
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    (GENERATED / "network_table.tex").write_text(
+        "\n".join(lines) + "\n", encoding="utf-8"
+    )
+
+
+def write_noise_table() -> None:
+    """
+    Write how often noise on the UMA twin's barriers changes the product.
+
+    :return: None.
+    :rtype: None
+    """
+    header = " & ".join(
+        [
+            "System, $T$",
+            *(
+                rf"$\sigma={lvl.rstrip('0').rstrip('.')}$"
+                for lvl in NOISE_LEVELS
+            ),
+            "Unsolved",
+        ]
+    )
+    lines = [
+        r"\begin{tabular}{@{}lrrrrr@{}}",
+        r"\toprule",
+        header + r" \\",
+        r"\midrule",
+    ]
+    for system, temp, title in YIELD_PANELS:
+        rows = {
+            r["sigma_kcal"]: r
+            for r in checks_rows(system, "network_noise.csv")
+            if r["temperature_k"] == temp and r["engine"] == NOISE_TWIN
+        }
+        cells = [
+            f"{100 * float(rows[lvl]['major_changed']):.1f}"
+            for lvl in NOISE_LEVELS
+        ]
+        unsolved = sum(int(r["unsolved"]) for r in rows.values())
+        label = title.split(") ", 1)[1]
+        lines.append(" & ".join([label, *cells, str(unsolved)]) + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    (GENERATED / "noise_table.tex").write_text(
+        "\n".join(lines) + "\n", encoding="utf-8"
+    )
+
+
+def write_ccsdt_table() -> None:
+    """
+    Write the coupled-cluster benchmark table, one row per known step.
+
+    :return: None.
+    :rtype: None
+    """
+    rows = read_csv_rows(Path("data/benchmark/ccsdt_compare.csv"))
+    steps = list(dict.fromkeys((r["system"], r["reaction_id"]) for r in rows))
+    by_key = {(r["system"], r["reaction_id"], r["engine"]): r for r in rows}
+    header = " & ".join(
+        [
+            "Step",
+            "CCSD(T)",
+            r"$\omega$B97M-V",
+            *(name for _, name, _, _ in ENGINES),
+        ]
+    )
+    lines = [
+        r"\begin{tabular}{@{}l*{7}{r}@{}}",
+        r"\toprule",
+        header + r" \\",
+        r"\midrule",
+    ]
+    errors: dict[str, list[float]] = {}
+    for system, rid in steps:
+        first = by_key[(system, rid, ENGINES[0][0])]
+        ref = optional_float(first, "barrier_ccsdt")
+        dft = optional_float(first, "barrier_dft")
+        cells = [tex_value(ref), tex_value(dft)]
+        if ref is not None and dft is not None:
+            errors.setdefault("dft", []).append(abs(dft - ref))
+        for engine, _, _, _ in ENGINES:
+            val = optional_float(
+                by_key[(system, rid, engine)], "barrier_engine"
+            )
+            cells.append(tex_value(val))
+            if ref is not None and val is not None:
+                errors.setdefault(engine, []).append(abs(val - ref))
+        name = re.sub(r"([A-Z][a-z]?)(\d+)", r"\1$_\2$", first["name"])
+        name = name[0].upper() + name[1:]
+        name = name.replace("Diels-Alder", "Diels--Alder")
+        if first["structures"] != "uma":
+            name += r"$^{a}$"
+        lines.append(" & ".join([name, *cells]) + r" \\")
+    mean = [
+        tex_value(float(np.mean(errors[key])) if key in errors else None)
+        for key in ("dft", *(engine for engine, _, _, _ in ENGINES))
+    ]
+    lines += [
+        r"\midrule",
+        " & ".join(["Mean absolute deviation", "--", *mean]) + r" \\",
+        r"\bottomrule",
+        r"\end{tabular}",
+    ]
+    (GENERATED / "ccsdt_table.tex").write_text(
         "\n".join(lines) + "\n", encoding="utf-8"
     )
 
@@ -1567,8 +2157,12 @@ def main() -> None:
     figure_barriers()
     figure_selectivity()
     figure_networks()
+    figure_yields()
     write_number_table()
     write_dft_table()
+    write_network_table()
+    write_noise_table()
+    write_ccsdt_table()
 
 
 if __name__ == "__main__":

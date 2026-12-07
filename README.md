@@ -16,7 +16,10 @@ structures. Exact checkpoints are under "Models and licenses".
 
 Status: all five engines have refined all four systems. DFT single points
 have checked every stored saddle and molecule (467 structures) and 80
-reaction paths (`PLAN.md`, D23). The network comparison has not run yet.
+reaction paths (`PLAN.md`, D23). Each engine's network has been compared
+with its DFT-rescored network (same steps and structures, DFT energies)
+by its yields after one hour, and eight known steps with DLPNO-CCSD(T)
+(D24, D25).
 Results, limits and next steps: the report above, and
 [REPORT.md](REPORT.md) in plain text.
 

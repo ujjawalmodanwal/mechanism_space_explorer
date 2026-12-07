@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Mechanism Space Explorer: would swapping DFT for a machine-learned potential change what a nanoreactor finds?"
+type: software
+authors:
+  - family-names: Modanwal
+    given-names: Ujjawal
+repository-code: "https://github.com/ujjawalmodanwal/mechanism_space_explorer"
+license: MIT
+keywords:
+  - nanoreactor
+  - reaction networks
+  - machine-learned interatomic potentials
+  - transition states
+  - DFT
+  - coupled cluster

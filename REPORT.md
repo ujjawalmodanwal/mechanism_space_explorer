@@ -1,6 +1,6 @@
 # Mechanism Space Explorer: status report
 
-21 November 2026. Decisions are in `PLAN.md` (D1-D22); every fix and
+3 December 2026. Decisions are in `PLAN.md` (D1-D25); every fix and
 check, with its numbers, is in `docs/discovery-log.md`.
 
 ## Summary
@@ -44,13 +44,31 @@ Findings so far:
    Diels-Alder saddle, and barriers 18 kcal/mol below to 16 above the
    OMol25 pair.
 5. **The discovery and filtering stages lose information,** measured in
-   section 6. A redesign of event detection and transition-state
-   finding is planned (section 7).
+   section 6. A redesign of event detection was planned and has been
+   dropped (PLAN D24); the networks use the reactions already frozen.
 6. **DFT single points side with the OMol25 pair.** UMA and MACE stay
-   within 1 kcal/mol of DFT on 18 of 22 and 17 of 23 barriers;
+   within 1 kcal/mol of DFT on 19 of 22 and 17 of 23 barriers;
    AIMNet2 misses by 3.1-9.2 kcal/mol on average, xTB by 8.7-16.6 and
    ANI-1xnr by 10.7-26.1. UMA and MACE learned from this DFT level, so
    this is not an independent test (section 4.2).
+7. **Whole networks change with xTB, almost never with UMA.** Each
+   engine's network was compared with its DFT twin (same steps and
+   structures, DFT energies; PLAN D24) by the yields after one hour.
+   xTB changes the main product in 4 of 6 system-temperature cases, UMA
+   in none, MACE once (a near endo/exo tie at 493 K), AIMNet2 once
+   (its high Diels-Alder barriers leave the start unreacted at 298 K).
+   For xTB on formic acid, its barriers alone or its reaction energies
+   alone are each enough to flip the product (section 4.6).
+8. **Coupled cluster puts DFT itself low on the small systems.**
+   DLPNO-CCSD(T)/def2-TZVPP on UMA's structures for eight known steps
+   (PLAN D25): DFT is 0.3-3.2 kcal/mol below it on the six small-system
+   steps and within 0.05 on the Diels-Alder pair; UMA and MACE inherit
+   these gaps. Mean absolute deviation: DFT, UMA and MACE 1.3 kcal/mol,
+   AIMNet2 7.2, xTB 10.7, ANI-1xnr 12.1 (section 4.7).
+9. **The one-bond CPD + MA adduct is a singlet biradical.** Broken-
+   symmetry DFT lowers it by 17.5-19.9 kcal/mol; UMA and MACE then sit
+   within 1.3 and 2.0 kcal/mol of DFT instead of 17.6 and 17.8 below
+   (discovery log 7.23).
 
 ## 1. Systems, engines, temperatures
 
@@ -152,11 +170,13 @@ the per-system median DFT force on the engine's saddles.
   39-46 kcal/mol too high. Rescored with DFT, every engine's structures
   give dehydration first for HCOOH at 1000 K (by 3.6-4.4 kcal/mol; 17.7
   on ANI-1xnr's) and endo first for the Diels-Alder pair (by 1.9-2.5).
-- Two cpd_ma structures may not be DFT minima: the one-bond adduct of
-  R001 (DFT puts it 36-43 above the reactants and above each engine's
-  saddle; UMA and MACE are 17.6 and 17.8 below DFT), and the reactant of
-  ANI-1xnr's R006 (DFT puts the saddle 38.9 below it; error +49.0, cpd_ma
-  mean 1.8 without it).
+- The one-bond adduct of cpd_ma R001 had looked wrong on closed-shell
+  DFT (36-43 above the reactants, above each engine's saddle). It is a
+  singlet biradical: broken-symmetry <S^2> 0.85-1.00, triplet 1.3-1.7
+  above. All DFT values now use the lower of the closed- and open-shell
+  energies; UMA and MACE are then +1.3 and +2.0 from DFT. The reactant of
+  ANI-1xnr's R006 may still not be a DFT minimum (DFT puts the saddle
+  38.9 below it; error +49.0, cpd_ma mean 1.8 without it).
 - IRC paths from every saddle of the small systems and from the
   Diels-Alder saddles: 79 of 80 end on the reaction's molecules. On UMA
   and MACE paths the DFT peak sits on the engine's saddle (within 0.02;
@@ -215,6 +235,60 @@ calls (discovery log 7.21).
 | MACE-OMol25 | 222 ms Mac CPU; 268 ms T4 GPU, 129 ms with cuEquivariance | 3.2-9.7 h per small system on a T4; cpd_ma 33 reactions in 11.5 h on two T4s, the last 5 in 3.4 h on the Mac |
 | DFT, ωB97M-V/def2-TZVPD | gradient 3.6-4.5 min, 4 cores | frequencies 7-9 h per 20-atom structure |
 
+### 4.6 Networks: each engine against its DFT twin
+
+Ten networks per system: five engines and their DFT twins (each twin has
+the engine's confirmed steps and structures, DFT single-point energies
+and the engine's own G - E). Yields after one hour from the master
+equation; a main product must reach 1%. Tables in
+`data/<system>/checks/network_*.csv`; figure `fig_yields.pdf`.
+
+| System, T | xTB | UMA | MACE | AIMNet2 | ANI-1xnr | UMA twin's main product |
+|---|---|---|---|---|---|---|
+| HCOOH, 1000 K | differs | same | same | same | same | CO + H2O (90%) |
+| HCOOH + H2O, 1000 K | differs | same | same | same | same | CO + 2 H2O (90%) |
+| HCHO + NH3, 298 K | same | same | same | same | same | none |
+| HCHO + NH3, 600 K | differs | same | same | same | same | none |
+| CPD + MA, 298 K | same | same | same | differs | same | endo adduct (50%) |
+| CPD + MA, 493 K | differs | same | differs | same | same | endo adduct (64%) |
+
+- Twins against the UMA twin (same DFT level, different steps): AIMNet2
+  differs on HCOOH + H2O (CO2 + H2 68%), ANI-1xnr on CPD + MA (no
+  Diels-Alder step), xTB at 493 K (endo/exo near tie).
+- Swaps: xTB's barriers alone or its reaction energies alone each flip
+  the formic acid product; for HCHO + NH3 at 600 K only its reaction
+  energies do. AIMNet2's barriers alone stop the Diels-Alder reaction at
+  298 K.
+- Noise on the UMA twin's barriers (200 draws per level): the formic
+  acid product holds to 1 kcal/mol and changes in 7-8% of draws at 2;
+  CPD + MA changes in 8% at 1 kcal/mol (298 K) and in 7% at 0.5 and 26.5%
+  at 1 (493 K). UMA's barrier MAE: 0.25-0.43 small systems, 1.45 cpd_ma.
+- Rankers on the 30 twins: the free-energy filter matches the kinetic
+  main product in 4 of 28 cases; the three barrier-aware rankers in 27-28
+  of 30.
+
+### 4.7 Known steps against DLPNO-CCSD(T)
+
+DLPNO-CCSD(T)/def2-TZVPP (TightPNO) single points on UMA's structures
+(MACE's for the water-assisted decarboxylation), electronic barriers from
+the separated reacting molecules; T1 diagnostics all at or below 0.022.
+Full table: `data/benchmark/ccsdt_compare.csv` and Table 7 of the report.
+
+| Step | CCSD(T) | DFT, same shapes | UMA | MACE | AIMNet2 | xTB | ANI-1xnr |
+|---|---|---|---|---|---|---|---|
+| HCOOH decarboxylation | 75.98 | 73.93 | 74.53 | 74.68 | 82.85 | 72.05 | 68.48 |
+| HCOOH dehydration | 72.88 | 71.72 | 71.72 | 71.89 | 86.52 | 82.41 | 55.40 |
+| decarboxylation, water-assisted | 49.65 | 46.89 | - | 46.93 | - | - | - |
+| HCHO + NH3 to aminomethanol | 30.42 | 27.21 | 27.17 | 27.55 | 32.28 | 16.03 | 43.47 |
+| aminomethanol dehydration | 60.89 | 59.71 | 59.78 | 59.79 | 60.97 | 66.40 | 47.30 |
+| HCHO to CO + H2 | 87.27 | 86.95 | 86.67 | 86.33 | 103.79 | 73.03 | 78.46 |
+| Diels-Alder endo | 7.44 | 7.41 | 8.09 | 7.80 | 14.32 | -6.65 | - |
+| Diels-Alder exo | 9.50 | 9.55 | 10.21 | 9.29 | 14.07 | -4.05 | - |
+| mean absolute deviation | | 1.3 | 1.3 | 1.3 | 7.2 | 10.7 | 12.1 |
+
+Coupled cluster puts dehydration 3.1 below decarboxylation (DFT: 2.2) and
+endo 2.1 below exo (DFT: 2.1; reported 2.2).
+
 ## 5. Faults found and fixed
 
 | | Fault | Fix |
@@ -234,6 +308,9 @@ calls (discovery log 7.21).
 | F13 | AIMNet2 wB97M-D3 ignores spin | spin-aware AIMNet2-NSE (D18) |
 | F14 | force-call counter counts optimizer steps | corrected in the cost analysis |
 | F15 | parallel GPU jobs raced to download the model | download first |
+| F16 | Sella's IRC stops on an inner-loop failure | carry on past it (`keep_going`) |
+| F17 | network states lost the stereo keys of their molecules | stereo keys on the reacting molecules |
+| F18 | LSODA stalls or stops on two stiff cpd_ma networks | Radau after a 50,000-call budget |
 
 ## 6. Limitations: where information is lost
 
@@ -268,23 +345,17 @@ These are measured, not guessed; most need recomputation to fix.
 
 ## 7. Next steps
 
-1. Redesign event detection on the saved trajectories (no new MD):
-   bonds with separate forming and breaking distances or a hidden
-   Markov model (as in Zhang et al. 2023), thresholds set from the
-   trajectories' own distance distributions, and every event labelled
-   instead of dropped.
-2. Find transition states from the frames where bonds change (as in
-   AutoMeKin): optimize to a saddle, check the frequencies, follow the
-   intrinsic reaction coordinate both ways, keep the path search as a
-   fallback, and store every saddle with its frequencies so the best
-   barrier can be chosen at every temperature.
-3. Run two studies on that base: the discovery network (does the
-   network change with the engine?) and a benchmark on literature
-   reactions with high-level references.
-4. Revisit the engines, including the reaction-trained AIMNet2-rxn.
-5. DFT saddle searches where the DFT force on an engine's saddle is
-   large, an open-shell DFT single point on the cpd_ma R001 adduct, and
-   a DFT network built from the single points.
+Event detection and the transition-state search stay as they are
+(PLAN D24, 2026-12-03); the frozen reactions are the input.
+
+1. DFT saddle searches where the DFT force on an engine's saddle is
+   large, so that a network on DFT's own saddles can replace the twins.
+2. Broken-symmetry checks on every product and saddle that may carry two
+   radical centres, not only cpd_ma R001.
+3. Coupled cluster with a larger basis and on more steps.
+4. Free energies: conformers, symmetry numbers, tunnelling.
+5. Revisit the engines, including the reaction-trained AIMNet2-rxn.
+6. Check each literature value against its primary source.
 
 ## 8. Reproducing
 

@@ -1068,3 +1068,172 @@ and `dft_summary.csv`.
   DFT reference" lines, the missing xTB row in the cost table, and
   "AIMNet2 above the two OMol25 models by 2.2-21.5" (that range is from
   their mean; against UMA alone the exo gap is 1.4).
+
+### 7.23 cpd_ma R001 is a singlet biradical (2026-12-03)
+
+7.22 left the one-bond CPD + MA adduct (R001) above every engine's DFT
+saddle on closed-shell (RHF) single points. `scripts/checks/dft_open_shell.py`
+reran the saddle and the product of each engine that confirmed R001
+(xTB, UMA, MACE, ANI-1xnr) as unrestricted wB97M-V/def2-TZVPD with
+`BrokenSym 1,1`: ORCA converges the triplet, flips one spin and
+converges the broken-symmetry (BS) singlet. Rows in
+results/dft_open_shell/cpd_ma/<engine>/points.jsonl, summary in
+data/cpd_ma/checks/dft_open_shell.csv. Each job took 8-12 min on 4
+processes.
+
+| Structures | <S^2> BS, product / saddle | Gain, product / saddle | Reaction energy, engine / RHF / BS | Barrier, RHF / BS |
+|---|---|---|---|---|
+| xTB | 0.85 / 0.39 | -8.14 / -0.92 | 1.44 / 35.90 / 27.76 | 29.00 / 28.08 |
+| UMA | 0.99 / 0.66 | -18.90 / -3.69 | 24.93 / 42.50 / 23.60 | 31.48 / 27.79 |
+| MACE | 1.00 / 0.68 | -19.87 / -4.15 | 25.54 / 43.37 / 23.50 | 31.92 / 27.77 |
+| ANI-1xnr | 0.99 / 0.00 | -17.50 / 0.00 | 2.90 / 36.84 / 19.34 | 20.10 / 20.10 |
+
+(kcal/mol; gain = min(0, E_BS - E_RHF).) The product is an open-shell
+singlet: <S^2> near 1 and the triplet only 1.3-1.7 above the BS state
+on the UMA, MACE and ANI-1xnr structures. The mapped SMILES of the frozen
+reaction already drew it as charge-separated ([C+] and [C-]). With the
+BS energy it lies 4.2 below the BS saddle on UMA's structures, so the
+7.22 anomaly came from the closed-shell reference. Engine minus DFT,
+reaction energy: UMA -17.6 -> +1.3, MACE -17.8 -> +2.0, xTB -34.5 ->
+-26.3, ANI-1xnr -33.9 -> -16.4. Yamaguchi's spin projection would lower
+the product by a further 1.3-1.6 and the UMA/MACE saddles by 5.1; the
+BS energies are used (no projection). The DFT twins (D24) take the lower
+of the two energies for these eight structures.
+
+### 7.24 Network states lost their stereo keys (F17, 2026-12-03)
+
+**F17: `assemble` matched MD states (connectivity keys) against species
+stored under stereo keys (D12).** The first `nrnet rank` of cpd_ma kept
+2 of 38 reactions for UMA: 8 were dropped as `species_not_ok` because a
+state such as `C9H8O3-a4746096` (exo adduct, R008) has no species row;
+refine stores it as `C9H8O3-a4746096-sa526c411`. The frozen candidate's
+`product_keys` carry the stereo key; `state_a`/`state_b` do not. Fix:
+`assemble.with_stereo_states` swaps, on each side, one state key for the
+reacting molecule's stereo key with the same connectivity
+(`chem.connectivity_key`), so endo and exo become two states. Check: the
+three small systems (no stereocentres) rank exactly as before on all 30
+networks (same products and scores; only the order of tied R2 scores
+moved, because states are now added in sorted order). cpd_ma, xTB: 4 ->
+17 states, 2 -> 11 reactions; UMA and MACE: 15 states.
+
+### 7.25 LSODA stalls or stops on two cpd_ma networks (F18, 2026-12-03)
+
+**F18: LSODA did not finish on the xTB twin at 493.15 K** (no answer
+after 27 CPU minutes) and stopped with "Unexpected istate" on the
+ANI-1xnr twin without its barrierless steps at 298.15 K. Rates there span
+1e-25 to 1e13 per second. Measured on all 60 network and temperature
+pairs (scratch scripts, 2026-12-03):
+
+- LSODA needed at most 3,649 right-hand-side calls where it finished,
+  and its populations summed to 1 within 1.3e-5.
+- Radau agreed with LSODA within 1.4e-8 everywhere both finished, but
+  took over 10 s on four networks where LSODA took 0.01 s.
+- BDF agreed within 3e-5 and failed once ("step size less than
+  spacing", as on the toy network in PLAN section 7).
+- The matrix exponential (`scipy.linalg.expm(K t)`) is not usable:
+  populations summed to 0.69-4.5 (K t reaches 4e16, and scaling and
+  squaring loses the zero column sums).
+
+Fix: `kinetics.integrate_kinetics` runs LSODA with a budget of 50,000
+right-hand-side calls (`MAX_RHS_CALLS`, 14x the most it needed) and
+reruns with Radau when LSODA exceeds it or fails. Both problem networks
+then finished in under 0.1 s. Test: `test_simulate_falls_back_to_radau`.
+
+The noise budget (E5) solves 1,000 noisy copies of each twin per
+temperature. On hcho_nh3 at 600 K, LSODA solved 4,996 of 5,000; in the
+other 4, Radau also failed and BDF solved 1. Such draws are counted in
+the `unsolved` column of network_noise.csv and left out of the
+fractions. BDF agreed with LSODA within 6.9e-5 on the draws both
+solved.
+
+### 7.26 Networks: each engine against its DFT twin (PLAN D24, 2026-12-03)
+
+`scripts/checks/dft_networks.py` wrote one twin per engine and system
+(results/refine/<system>/dft_<engine>/); every ok structure had a DFT
+energy, so no twin lost a step. All 40 networks were ranked with
+`nrnet rank`; `scripts/checks/network_compare.py` wrote
+data/<system>/checks/network_{yields,agreement,rankers,swap,noise}.csv
+(about 1 min per system). Main product = largest R4 yield after 1 h,
+at least 1%, else no_reaction.
+
+Engine against its twin, same main product?
+
+| System, T | xTB | UMA | MACE | AIMNet2 | ANI-1xnr |
+|---|---|---|---|---|---|
+| hcooh 1000 | no (CO2+H2 1.00 vs CO+H2O 0.895) | yes | yes | yes | yes |
+| hcooh_h2o 1000 | no (CO2 route 1.00 vs CO 0.895) | yes | yes | yes | yes |
+| hcho_nh3 298 | yes (no reaction) | yes | yes | yes | yes |
+| hcho_nh3 600 | no (aminomethanol 0.997 vs none) | yes | yes | yes | yes |
+| cpd_ma 298 | yes (endo) | yes | yes | no (none vs endo 0.985) | yes (none) |
+| cpd_ma 493 | no (endo 0.90 vs exo 0.655) | yes | no (exo 0.56 vs endo 0.54) | yes | yes (none) |
+
+Twin against the UMA twin: dft_aimnet differs on hcooh_h2o (CO2 + H2 +
+H2O 0.683 vs CO + 2 H2O 0.902); dft_ani1xnr on cpd_ma at both T (no
+Diels-Alder step); dft_xtb on cpd_ma 493 (exo 0.655 vs endo 0.638).
+
+Swaps (twin with part of the engine's numbers): xTB flips hcooh and
+hcooh_h2o with its barriers alone and with its reaction energies alone;
+on hcho_nh3 600 only its reaction energies flip it. AIMNet2's barriers
+alone stop the Diels-Alder reaction at 298 K. On cpd_ma 493 the reaction
+energies of xTB, MACE and AIMNet2 each swap endo and exo. Checks: swap
+"none" equals the twin and sigma 0 changes nothing, on every twin.
+
+Noise on the UMA twin's barriers, % of 200 draws with a new main product
+(sigma 0.5 / 1 / 2 / 3 kcal/mol): hcooh 0/0/7.0/15.0; hcooh_h2o
+0/0/7.5/15.5; hcho_nh3 298 and 600 all 0 (2 unsolved draws at 600);
+cpd_ma 298 0/8.0/27.5/29.5; cpd_ma 493 7.0/26.5/45.5/45.0.
+
+Rankers on the 30 twins (top-1 against R4): R0 4 of 28, R1 28 of 30, R2
+27 of 30, R3 28 of 30; mean top-3 overlap 0.57, 0.92, 0.97, 0.98. Ties
+in R2 are ordered by insertion (7.24).
+
+### 7.27 Known steps against DLPNO-CCSD(T) (PLAN D25, 2026-12-03 to 04)
+
+`scripts/checks/ccsdt_single_points.py`, DLPNO-CCSD(T) def2-TZVPP
+def2-TZVPP/C def2/JK RIJK TightPNO TightSCF, 28 structures (UMA's;
+MACE's for hcooh_h2o R002). First run: H2 failed three times ("Number of
+processes (4) exceeds number of pairs (1)"; fix: processes capped at the
+number of correlated pairs) and all four 20-atom cpd_ma jobs stopped in
+Startup (the OpenMPI build without Fortran; rerun with a Fortran build).
+The cpd_ma saddles took 52-68 min, the adducts 34 min, on 4 processes.
+T1 diagnostics 0.006-0.022.
+
+Electronic barriers (kcal/mol), CCSD(T) / wB97M-V on the same shapes:
+HCOOH decarboxylation 75.98 / 73.93; dehydration 72.88 / 71.72;
+water-assisted decarboxylation 49.65 / 46.89; HCHO + NH3 to aminomethanol
+30.42 / 27.21; aminomethanol dehydration 60.89 / 59.71; HCHO to CO + H2
+87.27 / 86.95; Diels-Alder endo 7.44 / 7.41; exo 9.50 / 9.55. Mean
+absolute deviation of each column from CCSD(T): wB97M-V 1.3, UMA 1.3,
+MACE 1.3, AIMNet2 7.2, xTB 10.7, ANI-1xnr 12.1 (engines on their own
+shapes). CCSD(T) puts dehydration 3.1 below decarboxylation and endo 2.1
+below exo. Summary: data/benchmark/ccsdt_compare.csv.
+
+### 7.28 Report revised: formal text, legends, larger figures (2026-12-07)
+
+`reports/present_study/main.pdf` is now 24 pages (was 17). No number
+changed; the check counts were re-read from the CSVs (barriers within
+1 kcal/mol of DFT: UMA 19 of 22, MACE 17 of 23; xTB too low on 16 of 21).
+
+- Figure 6 (barriers) legend did not match the plot: the legend showed
+  filled markers and one open circle for DFT, while the plot drew DFT as
+  an open marker of each engine's own shape (squares, triangles, hollow
+  plus and cross shapes). The legend now shows each engine's filled and
+  open marker side by side. AIMNet2-NSE and ANI-1xnr moved from plus and
+  cross to diamond and down-triangle in every figure, so that their open
+  versions read clearly. Filled markers are drawn over larger open ones,
+  so agreement shows as a filled marker inside an open one.
+- Figure 7 (selectivity) legend now shows the bar and open-circle colours
+  of the three families; Figure 4 (networks) keys each engine by its
+  position in the row of squares, since two engines share each colour.
+- Figures enlarged: fonts 8 to 9.5 pt; side-by-side panels stacked
+  (Figures 5 and 7); Figure 4 split into two full-width parts
+  (`fig_networks_a.pdf`, `fig_networks_b.pdf`, the second as a continued
+  float); yield legends wrapped to two rows so the bars use the panel.
+- Text rewritten in a formal register: the abstract names the four
+  systems and their reactions before any finding; terms are defined at
+  first use, with equations for the bias, bond criterion, barrier,
+  rescored energy, Eyring rate, master equation, mean absolute error,
+  rate ratio and noise model. "DFT twin" is called the DFT-rescored
+  network in the paper. Three placeholder figures mark results planned
+  in future efforts (DFT saddle networks, extended coupled cluster,
+  OMol25-driven discovery).
