@@ -1210,7 +1210,7 @@ below exo. Summary: data/benchmark/ccsdt_compare.csv.
 
 ### 7.28 Report revised: formal text, legends, larger figures (2026-12-07)
 
-`reports/present_study/main.pdf` is now 24 pages (was 17). No number
+`reports/present_study/main.pdf` is now 23 pages (was 17). No number
 changed; the check counts were re-read from the CSVs (barriers within
 1 kcal/mol of DFT: UMA 19 of 22, MACE 17 of 23; xTB too low on 16 of 21).
 
@@ -1234,6 +1234,5 @@ changed; the check counts were re-read from the CSVs (barriers within
   first use, with equations for the bias, bond criterion, barrier,
   rescored energy, Eyring rate, master equation, mean absolute error,
   rate ratio and noise model. "DFT twin" is called the DFT-rescored
-  network in the paper. Three placeholder figures mark results planned
-  in future efforts (DFT saddle networks, extended coupled cluster,
-  OMol25-driven discovery).
+  network in the paper. Planned work stays as text only, with no empty
+  figures.

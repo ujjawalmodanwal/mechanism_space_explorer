@@ -29,9 +29,6 @@
 \definecolor{ink2}{HTML}{52514E}
 \definecolor{muted}{HTML}{898781}
 \newcommand{\kcal}{kcal/mol}
-\newcommand{\futurefigure}[1]{%
-  \fbox{\parbox[c][3.4cm][c]{0.9\linewidth}{\centering\color{muted}%
-  \emph{#1}\\[8pt]To be added in future.}}}
 \setlist{itemsep=2pt,topsep=4pt}
 \renewcommand{\arraystretch}{1.15}
 \setlength{\emergencystretch}{2em}
@@ -1119,21 +1116,19 @@ Form at 1.15, break at 1.5 & 2{,}363 & 35 & 1{,}744 & 84 (18 kinds) \\
 
 Future efforts are being made to sharpen the energies and the reference.
 They are being built on the same frozen reactions, so no new metadynamics
-is expected to be needed. Figures~\ref{fig:future-dft}
-to~\ref{fig:future-md} have been reserved for these results.
+is expected to be needed.
 
 \begin{itemize}
 \item \textbf{DFT saddle points.} Saddle-point searches on the DFT surface
 are planned for the steps where the DFT force on the saddle point of a
 model has been large. A network built on the saddle points of DFT might
-then replace the DFT-rescored networks as the reference
-(Figure~\ref{fig:future-dft}). Each literature value is also planned to
-be checked against its primary source.
+then replace the DFT-rescored networks as the reference. Each literature
+value is also planned to be checked against its primary source.
 \item \textbf{Open shells.} The broken-symmetry check is planned for every
 product and saddle point that might carry two radical centers.
 \item \textbf{Coupled cluster.} A larger basis set, an extrapolation to the
 complete-basis-set limit and more steps are planned for the
-coupled-cluster check (Figure~\ref{fig:future-cc}).
+coupled-cluster check.
 \item \textbf{Free energies.} A conformer search, the correct symmetry
 numbers and a tunneling correction for hydrogen transfers are planned. The
 water-assisted steps are expected to be compared on electronic energies
@@ -1143,37 +1138,9 @@ AIMNet2-rxn are being considered. Its authors have reported a barrier
 error of about 2~\kcal{} on 1,650 organic reactions \cite{aimnet2rxn}.
 ANI-1xnr might be retained as a negative control.
 \item \textbf{Discovery check.} A short metadynamics check with one OMol25
-model is planned for the formic acid systems
-(Figure~\ref{fig:future-md}). It is expected to show whether GFN2-xTB has
-hidden the CO channels from the metadynamics.
+model is planned for the formic acid systems. It is expected to show
+whether GFN2-xTB has hidden the CO channels from the metadynamics.
 \end{itemize}
-
-\begin{figure}[htbp]
-\centering
-\futurefigure{Product yields on networks built from the saddle points of
-DFT, against each energy model and its DFT-rescored network.}
-\caption{Yields on networks built from DFT saddle points.}
-\label{fig:future-dft}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\futurefigure{Barriers of the known steps from coupled cluster with a
-larger basis set and an extrapolation to the complete-basis-set limit,
-against each energy model.}
-\caption{Barriers of the known steps against an extended coupled-cluster
-reference.}
-\label{fig:future-cc}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\futurefigure{Reactive events per channel in the formic acid systems, from
-metadynamics driven by an OMol25 model, against GFN2-xTB.}
-\caption{Discovery with an OMol25 model against discovery with
-GFN2-xTB.}
-\label{fig:future-md}
-\end{figure}
 
 \noindent My present efforts have highlighted where the replacement of DFT
 has changed the products, and where it has not. They have also shown
