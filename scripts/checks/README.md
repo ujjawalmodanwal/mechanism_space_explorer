@@ -303,12 +303,42 @@ reaction search is seed-only: endpoints (reused across seeds of a pair),
 Sella, frequencies, end check. A seed whose saddle lands within 0.02
 kcal/mol of an earlier confirmed one stops after Sella. One row per seed,
 with ORCA calls per stage, in `results/dft_saddles/<system>/seeds.jsonl`.
-About 13 s per gradient on four processes; the full run takes most of a
-day. Resumable.
+An ORCA run that fails (an SCF not converged, or a crash) is repeated once
+from a fresh guess with up to 500 SCF cycles; a seed that still fails is
+logged as `engine_error`. About 13 s per gradient on four processes; the
+three systems took 6,817 ORCA runs, about 30 h on up to three processes.
+Resumable; `--reaction` (repeatable) splits a system's reactions over
+several processes.
 
 ```bash
 PYTHONPATH=src .venv/bin/python scripts/checks/dft_saddles.py \
     --system hcooh --system hcho_nh3
+```
+
+Then `nrnet rank --engine dft` ranks the DFT networks,
+`dft_network_compare.py` compares every network and DFT-rescored copy with
+them (`data/<system>/checks/dft_network_agreement.csv` and
+`dft_network_yields.csv`), and `dft_saddle_summary.py` writes the barrier
+and seed tables (`data/benchmark/dft_saddle_barriers.csv` and
+`dft_saddle_seeds.csv`) behind Table S3 of the Supporting Information.
+
+```bash
+PYTHONPATH=src .venv/bin/nrnet rank --system hcooh_h2o --engine dft
+PYTHONPATH=src .venv/bin/python scripts/checks/dft_network_compare.py
+PYTHONPATH=src .venv/bin/python scripts/checks/dft_saddle_summary.py
+```
+
+## parallel_steps.py
+
+Lists every pair of states that more than one reaction joins, in every
+network at every ranking temperature, with each reaction's free-energy
+barrier, the one the network code kept before 2026-12-08 (the later one)
+and the lowest; such steps now share one edge with the sum of their rate
+constants. Only HCOOH + H2O has such pairs (bare and water-assisted
+decarboxylation and dehydration). Writes `data/benchmark/parallel_steps.csv`.
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/checks/parallel_steps.py
 ```
 
 ## Other levels of theory

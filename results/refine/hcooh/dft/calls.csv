@@ -1,0 +1,13 @@
+timestamp_utc,engine,system,task,item_id,status,wall_s,force_calls,device,git_commit,config_hash,note
+2026-12-07T08:01:50.159308+00:00,dft,hcooh,species,CH2O2-2a71d22e,ok,493.607752,39,cpu,d2f5602+dirty,cfdf103dcde4,
+2026-12-07T08:16:19.155176+00:00,dft,hcooh,species,CHO2-063d45b9,ok,869.020654,48,cpu,d2f5602+dirty,cfdf103dcde4,
+2026-12-07T08:24:21.278235+00:00,dft,hcooh,species,CHO2-f92468da,ok,482.125396,32,cpu,d2f5602+dirty,cfdf103dcde4,
+2026-12-07T08:26:11.580547+00:00,dft,hcooh,species,CO-72c368ed,ok,110.272125,14,cpu,d2f5602+dirty,cfdf103dcde4,
+2026-12-07T08:30:31.536388+00:00,dft,hcooh,species,CO2-9d2ea55c,ok,259.953467,23,cpu,d2f5602+dirty,cfdf103dcde4,
+2026-12-07T08:31:06.342593+00:00,dft,hcooh,species,H-34ba85c0,ok,34.806064,6,cpu,d2f5602+dirty,cfdf103dcde4,
+2026-12-07T08:32:14.340740+00:00,dft,hcooh,species,H2-212475fb,ok,67.998016,14,cpu,d2f5602+dirty,cfdf103dcde4,
+2026-12-07T08:34:32.927244+00:00,dft,hcooh,species,H2O-2ebfe80f,ok,138.586396,22,cpu,d2f5602+dirty,cfdf103dcde4,
+2026-12-07T09:16:26.307100+00:00,dft,hcooh,reaction,R001,confirmed,2513.392959,112,cpu,d2f5602+dirty,cfdf103dcde4,
+2026-12-07T10:50:41.047184+00:00,dft,hcooh,reaction,R002,confirmed,5654.769956,256,cpu,d2f5602+dirty,cfdf103dcde4,
+2026-12-07T11:19:57.143937+00:00,dft,hcooh,reaction,R003,confirmed,1756.073854,76,cpu,d2f5602+dirty,cfdf103dcde4,
+2026-12-07T11:56:32.699929+00:00,dft,hcooh,reaction,R004,confirmed,2195.514965,91,cpu,d2f5602+dirty,cfdf103dcde4,

@@ -1298,3 +1298,166 @@ re-frozen. Unsearched events in CPD + MA: 3, not 10.
   13.59. Over all 13: 9.6 / 7.1 / 16.4. Reaction energies: 8.1-25.7 /
   4.3-12.0 / 12.6-32.6. No dispersion correction; the training level used
   TZV2P with pseudopotentials in CP2K.
+
+### 7.30 DFT saddle points from the engines' saddles (review, 2026-12-07 to 08)
+
+`scripts/checks/dft_saddles.py` refines HCOOH, HCOOH + H2O and HCHO + NH3
+with DFT, one Sella search per engine saddle (72 seeds, 20 reactions), and
+counts the ORCA runs per stage. Two processes since 2026-12-07 13:25: run A
+(HCOOH + H2O) and run B (HCOOH, then HCHO + NH3); logs
+`runs/dft_saddles/{a,b}.log`, one line per finished reaction in
+`runs/dft_saddles/progress.log`. HCOOH finished on 2026-12-07 at 17:26
+(4 of 4 reactions, 18 seeds). By 2026-12-08 07:31, all 50 seeds had
+converged to a DFT saddle: 15 gave the first confirmed saddle of their
+reaction, 33 landed within 0.02 kcal/mol of it, and 2 gave a different,
+higher confirmed saddle (HCOOH + H2O R004 from AIMNet2-NSE, 18.2 kcal/mol
+above MACE-OMol25's; HCHO + NH3 R007 from GFN2-xTB, 47.7 above
+AIMNet2-NSE's), which the lowest-saddle rule drops. The first seed of a reaction costs 12 to 263 min
+(endpoint relaxations up to 373 runs, end check up to 231, about 25 s per
+run with both processes on 4 cores each); later seeds 1 to 7 min.
+
+**F20: one unconverged SCF stopped run A.** At 07:31 on 2026-12-08, run A
+stopped after 4 of 9 reactions, in R005 while relaxing the endpoints of the
+AIMNet2-NSE seed's pair (a 4-atom doublet: CO2 with an H atom 10 A away).
+ORCA's SCF started from the previous step's orbitals (AutoStart), moved
+between -189.12 and -177.6 Eh, and reached its 125-cycle limit 4e-8 Eh from
+convergence. ORCA ends such a run without an error code, so ASE raised
+ParseError, which the script did not catch. AutoTRAH, ORCA's usual
+fallback, is off with the self-consistent VV10 term of wB97M-V. The same
+input from a fresh guess converged in 39 cycles (-189.1180195 Eh); with
+SlowConv, in 108 cycles (-189.1180188 Eh). Fix in `dft_saddles.py`: a
+failed run is repeated once from a fresh guess (orca.gbw deleted) with up
+to 500 cycles, counted as one more ORCA run (`scf_retries` in each seed
+row); a seed whose runs still fail is logged as engine_error, and the run
+goes on. Checked by forcing a failure (MaxIter 1): one retry, forces read,
+settings restored, -189.1180180 Eh. Run A restarted at 07:39; finished
+reactions and species are kept and R005 is searched again (its two earlier
+seed rows stay in seeds.jsonl; dft_saddle_summary.py takes the latest row
+per seed). Run B still runs the old code.
+
+**F21: mpirun crashed once.** At 12:54 on 2026-12-08, the restarted run A
+stopped again, in R006 while relaxing the endpoints of its one seed (8
+atoms, singlet). This time mpirun itself (OpenMPI 4.1.8) died with a
+segmentation fault in its PMIx logging code (`pmix_server_log_fn`,
+`orte_rml_oob_send_buffer_nb`) during ORCA's startup program, before any
+SCF. ORCA exited with status 11 and ASE raised CalledProcessError, which
+the F20 fix did not cover. It is a fault of the launcher, not of the
+chemistry: the first in more than 5,338 ORCA runs of this check (the runs
+in the seed rows; species runs come on top). The retry now also covers a
+failed ORCA process, with the same fresh-guess repeat, and such failures
+end a seed as engine_error. Checked with a stand-in run that fails once:
+one retry, the 500-cycle block used once, settings restored, orca.gbw
+deleted. R006's endpoint relaxations had run for 4.5 h and are lost
+(endpoints are kept in memory only). New option `--reaction`: HCOOH + H2O
+restarted at 12:57 as two processes, R006 alone and R007, R008 and R010
+together. All 10 reaction signatures of the system differ, so no reaction
+reuses another's result, and the split cannot change any outcome. Run B
+(old code) had 2 seeds left in its last reaction, HCHO + NH3 R013.
+
+Run B ended at 13:12 on 2026-12-08 (exit 0; HCHO + NH3 7 of 7). R006
+ended at 15:39 (its one seed, AIMNet2-NSE: 376 runs, no retry) and R007,
+R008 and R010 at 19:11 (exit 0, no retry); nothing failed after F21. The
+run was not split further when R006 ended: refine reads the finished
+reaction ids once at start, so a second process on R010 would have needed
+the first one killed between two reactions, and only 4 of the 10 cores are
+performance cores. The ASE warning "Geometry optimization did not
+converge!" in the logs is spurious: ase/io/orca.py takes every gradient run
+for an optimization and warns when "THE OPTIMIZATION HAS CONVERGED" is
+missing; Python prints it once per process.
+
+Final numbers (`dft_saddle_summary.py`; data/benchmark/dft_saddle_barriers.csv
+and dft_saddle_seeds.csv). All 72 seeds reached a DFT saddle (20
+reactions). Sella gradients, median (range): GFN2-xTB 11.5 (10-35), UMA 9.5
+(7-12), MACE-OMol25 10 (7-15), AIMNet2-NSE 14.5 (8-63), ANI-1xnr 17.5
+(13-26). Seeds that ended more than 1 kcal/mol above the saddle the
+reaction kept: HCOOH + H2O R004 from AIMNet2-NSE (+18.22) and HCHO + NH3
+R007 from GFN2-xTB (+47.74). In HCHO + NH3 R013, AIMNet2-NSE's saddle lies
+0.13 kcal/mol below UMA's in electronic energy, but the reaction keeps
+UMA's (lowest free energy at the first temperature); the other three seeds
+land within 0.02 of UMA's. Electronic barrier from the separated reacting
+molecules, DFT on the engine's saddle against DFT on the DFT saddle, mean
+|difference| (max; n): xTB 5.68 (61.69; 13), UMA 0.07 (0.41; 13), MACE
+0.04 (0.25; 15), AIMNet2 8.75 (40.28; 17), ANI 7.40 (37.02; 9); the
+engine's own barrier against the DFT saddle: 11.25, 0.31, 0.77, 9.67,
+10.98. ORCA runs: 6,817 for 20 reactions, median 296 per reaction
+(105-902), 15% of them in Sella; 34.6 h of seed time (species stage and
+the two lost searches not counted), about 30 h elapsed on up to three
+processes.
+
+DFT networks (`nrnet rank --engine dft`, `dft_network_compare.py`):
+HCOOH at 1000 K, CO + H2O 91.0% and CO2 + H2 9.0%; HCOOH + H2O at 1000 K,
+CO + 2 H2O 91.1% and CO2 + H2 + H2O 8.9% (after F22; 36.1, 25.4 and 38.5%
+unreacted before it); HCHO + NH3, no reaction within the hour at 298.15
+and 600 K. HOCO (CHO2-063d45b9) keeps an imaginary frequency with DFT, so
+HCOOH + H2O R007 drops out of that network (species_not_ok). Every
+DFT-rescored copy gives the DFT main product in all four cases; of the
+engines' own networks only xTB's differ (CO2 + H2 in both formic acid
+systems, aminomethanol at 600 K). Report: Methods 3.4, Results 4.6, the
+per-engine table as Table S3 of the Supporting Information
+(generated/dft_saddle_table.tex, written by report_figures.py), and a
+sentence in the abstract and the conclusions (layout: 7.31).
+
+**F22: steps that join the same two states overwrote each other.** Found
+because the HCOOH + H2O DFT network left 38.5% unreacted after 1 h at
+1000 K, against none for HCOOH alone, although its bare steps have the same
+free-energy barriers (R001 68.04, R003 63.41 kcal/mol; 68.04 and 63.43 in
+HCOOH). `build_network` (src/nrnet/network.py) adds two directed edges per
+reaction to a networkx DiGraph, and add_edge on an existing pair replaces
+its attributes, so when two reactions joined the same two states, the one
+listed later won, whatever its barrier. In HCOOH + H2O the water-assisted
+variants (R002, R004) come after the bare steps (R001, R003) and join the
+same whole-box states, the water being a spectator in the bare steps.
+`scripts/checks/parallel_steps.py` lists every such pair
+(data/benchmark/parallel_steps.csv): only HCOOH + H2O at 1000 K, in five
+networks, MACE-OMol25 and its copy (both pairs), AIMNet2-NSE and its copy
+(dehydration only) and DFT (both pairs); each time the slower step won, by
+11.0 to 34.8 kcal/mol. No other system or network has such a pair. Fix:
+`apply_barrier` merges a step into an existing edge with the sum of the
+rate constants, effective TS -kT ln(exp(-G1/kT) + exp(-G2/kT)), clamped as
+before; the edge keeps the labels of the lower step. The same overwrite sat
+in the swap of `network_compare.py` (a dict keyed by the pair of states),
+so ReactionBarrier now carries reaction_id (set in
+assemble.candidate_barrier) and the swap matches by reaction. New test
+test_parallel_steps_add_their_rates (both orders; fails on the old code);
+tests/test_network.py, test_assemble.py, test_ranking.py and
+test_literature.py: 42 passed. `nrnet rank` on all 43 networks and
+`network_compare.py` on all four systems changed only the HCOOH + H2O
+networks above. R4 yields at 1000 K, before and after: MACE CO 39.5% and
+CO2 18.0% against 90.1 and 9.9; its copy 35.4 and 19.0 against 87.2 and
+12.8; AIMNet2 CO 0 and CO2 26.1 against 28.4 and 21.8 (main product now
+CO); its copy CO 0 and CO2 68.3 against 86.5 and 13.5 (now CO); DFT 36.1
+and 25.4 against 91.1 and 8.9. For the report (d2f5602 and ad89812 say
+otherwise): the AIMNet2-NSE copy no longer differs from UMA's for
+HCOOH + H2O (the "CO2 + H2, 68%" of 7.26 was this bug); rankers on the 30
+copies, top-1 against R4, R0 4 to 3 of 28, R1 28 to 29, R2 27 to 29 and R3
+28 to 29 of 30 (7.26 has the old values); Figure 8(b) and the main-product
+table redrawn.
+The noise table is unaffected (UMA's copy has no pair). Two side findings.
+(1) The R2 ranker orders exact ties by set iteration, which changes with
+PYTHONHASHSEED; across all 43 networks one first place is tied (xTB's own
+HCOOH + H2O network, CH2O3 + H2 against CO2 + H2 + H2O) and no reported
+count uses it, so four rank files that differed only in a tie order were
+restored. (2) The engine_barrier_mae_kcal column of
+data/cpd_ma/checks/network_noise.csv was stale, from before the open-shell
+correction (UMA 1.67, MACE 2.61, xTB 11.32; now 1.45, 2.42, 11.19); the
+noise fractions are unchanged and nothing reads the column.
+
+### 7.31 Report split into the paper and its Supporting Information (2026-12-08)
+
+The review asked for 12 to 15 pages. `reports/present_study/main.pdf` now
+has 15 pages with its references, and the new
+`reports/present_study/supporting.pdf` (supporting.tex, built on its own
+with tectonic) has 5. The Supporting Information takes the former
+appendices (definitions, computational cost, checks on the frozen set, DFT
+saddle points per model, event criterion, numbers behind the figures), the
+coupled-cluster table and the details of the data statement, as Sections
+S1 to S8 and Tables S1 to S5. The two documents cite each other's numbers
+as plain text, so supporting.tex has to be checked whenever the main text
+renumbers (it uses Equations 1 and 2, Section 4.6 and Figures 5 to 7). No
+number or claim changed. To fit the references on page 15: references in
+two columns at footnotesize; float, caption and display spacing reduced
+(textfloatsep 12 pt, floatsep and intextsep 10 pt, caption skip 6 pt,
+display skips 7 pt); the abstract shortened from 220 to 206 words; repeated
+wording cut in Sections 3.4, 4.6, 4.7, 5 and 6. The conclusions no longer
+repeat the gap examples of Section 4.7, and DFT's largest deviation from
+coupled cluster, 3.2 kcal/mol, now appears in Section 4.3 only.

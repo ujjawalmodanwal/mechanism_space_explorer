@@ -2,7 +2,8 @@
 
 Nanoreactor reaction networks with machine-learned potentials.
 
-**Read the report:** [reports/present_study/main.pdf](reports/present_study/main.pdf)
+**Read the report:** [reports/present_study/main.pdf](reports/present_study/main.pdf),
+with its [Supporting Information](reports/present_study/supporting.pdf)
 
 If we swap DFT for a machine-learned potential, does a nanoreactor predict
 different products, or a different route to them? This repository answers

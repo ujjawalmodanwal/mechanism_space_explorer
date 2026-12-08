@@ -1,0 +1,40 @@
+5
+Properties=species:S:1:pos:R:3 trans-HCOOH=T (H-C-O-H=T 180),=T GFN2-xTB=T minimum=T charge=0 spin=1 key=CH2O2-2a71d22e smiles=O=CO inchikey=BDAGIHXWWSANSR-UHFFFAOYSA-N multiplicity=1 pbc="F F F"
+O        0.81336218      -0.50377914       0.07616380
+C       -0.41287643       0.02793381      -0.03235694
+O       -0.68433151       0.99003802      -0.68791583
+H        1.40991089       0.03473384      -0.46731969
+H       -1.12606074      -0.54891270       0.56725089
+4
+Properties=species:S:1:pos:R:3 charge=0 spin=2 key=CHO2-063d45b9 smiles=None inchikey=None multiplicity=2 pbc="F F F"
+O        0.25790608      -0.84401463       0.43990935
+C        0.13795450       0.07063635      -0.42969835
+O       -0.51702539       1.04262317      -0.64462654
+H        0.96515478      -0.27626882      -1.15077281
+4
+Properties=species:S:1:pos:R:3 charge=0 spin=2 key=CHO2-f92468da smiles=None inchikey=None multiplicity=2 pbc="F F F"
+O        0.42105038      -0.94281751       0.09509879
+C        0.28957027       0.20544522      -0.10789128
+O       -0.79297916       0.81547455      -0.60611626
+H       -0.61363739       1.76251974      -0.66095449
+2
+Properties=species:S:1:pos:R:3 charge=0 spin=1 key=CO-72c368ed smiles="[C-]#[O+]" inchikey=UGFAIRIUMAVXCW-UHFFFAOYSA-N multiplicity=1 pbc="F F F"
+C       -2.06065438       0.20520129       0.02484587
+O       -1.04225423       0.66166813      -0.11189433
+3
+Properties=species:S:1:pos:R:3 charge=0 spin=1 key=CO2-9d2ea55c smiles=O=C=O inchikey=CURLTUGMZLYLDI-UHFFFAOYSA-N multiplicity=1 pbc="F F F"
+O       -1.07548643      -0.46809078       0.98497997
+C       -0.39597613       0.06374485       0.21211373
+O        0.28353115       0.59561437      -0.56073093
+1
+Properties=species:S:1:pos:R:3 charge=0 spin=2 key=H-34ba85c0 smiles=None inchikey=None multiplicity=2 pbc="F F F"
+H        0.09528780       2.85686293       1.74333444
+2
+Properties=species:S:1:pos:R:3 charge=0 spin=1 key=H2-212475fb smiles="[H][H]" inchikey=UFHFLCQGNIYNRP-UHFFFAOYSA-N multiplicity=1 pbc="F F F"
+H        6.41088513       1.32105856      -8.29241561
+H        5.72609244       1.08383938      -8.44688027
+3
+Properties=species:S:1:pos:R:3 charge=0 spin=1 key=H2O-2ebfe80f smiles=O inchikey=XLYOFNOQVPJJNP-UHFFFAOYSA-N multiplicity=1 pbc="F F F"
+O        2.17479974      -0.18756002      -0.39281700
+H        1.52920822      -0.75198455       0.04249239
+H        2.61287763      -0.75800753      -1.03114959

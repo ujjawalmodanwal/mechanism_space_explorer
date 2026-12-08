@@ -2210,6 +2210,97 @@ def write_common_table() -> None:
     )
 
 
+def saddle_search_cells(seeds: list[dict[str, str]], engine: str) -> list[str]:
+    """
+    Table cells for the DFT saddle searches started from one model.
+
+    :param seeds: Rows of dft_saddle_seeds.csv.
+    :type seeds: list[dict[str, str]]
+    :param engine: Engine key of the starting model.
+    :type engine: str
+    :return: Starts that reached a saddle point, median (range) of the
+        Sella gradients, and starts that ended more than 1 kcal/mol above
+        the saddle point the reaction kept.
+    :rtype: list[str]
+    """
+    mine = [row for row in seeds if row["seed_engine"] == engine]
+    found = [row for row in mine if row["above_kept_kcal_mol"]]
+    calls = [int(row["calls_saddle"]) for row in found]
+    higher = sum(float(row["above_kept_kcal_mol"]) > 1.0 for row in found)
+    return [
+        f"{len(found)}/{len(mine)}",
+        f"{np.median(calls):g} ({min(calls)}--{max(calls)})",
+        str(higher),
+    ]
+
+
+def write_dft_saddle_table() -> None:
+    """
+    Write the summary of the DFT saddle searches per starting model
+    (scripts/checks/dft_saddle_summary.py and dft_network_compare.py).
+
+    :return: None.
+    :rtype: None
+    """
+    seeds = read_csv_rows(Path("data/benchmark/dft_saddle_seeds.csv"))
+    barriers = read_csv_rows(Path("data/benchmark/dft_saddle_barriers.csv"))
+    systems = {row["system"] for row in seeds}
+    panels = [panel for panel in YIELD_PANELS if panel[0] in systems]
+    agreement = {
+        (system, row["temperature_k"], row["network"]): row
+        for system in systems
+        for row in checks_rows(system, "dft_network_agreement.csv")
+    }
+    columns = {
+        engine: saddle_search_cells(seeds, engine) for engine, *_ in ENGINES
+    }
+    for engine, *_ in ENGINES:
+        diffs = [row for row in barriers if row["engine"] == engine]
+        on_model = [abs(float(row["dft_on_model_minus_dft"])) for row in diffs]
+        own = [abs(float(row["engine_minus_dft"])) for row in diffs]
+        columns[engine] += [
+            f"{np.mean(on_model):.2f} ({max(on_model):.2f})",
+            f"{np.mean(own):.2f}",
+        ]
+        for network in (engine, f"dft_{engine}"):
+            same = sum(
+                agreement[(system, temp, network)]["same_major_product"]
+                == "True"
+                for system, temp, _ in panels
+            )
+            columns[engine].append(f"{same}/{len(panels)}")
+    labels = (
+        (r"\emph{Saddle search from the model's saddle points}", None),
+        ("Starts that reached a DFT saddle point", 0),
+        ("Sella gradients, median (range)", 1),
+        (r"Starts that ended on a higher saddle point$^a$", 2),
+        (r"\emph{Barriers against the DFT saddle points, \kcal{}}", None),
+        (r"DFT on the model's saddle points, mean $|\Delta|$ (max)", 3),
+        (r"The model itself, mean $|\Delta|$", 4),
+        (r"\emph{Main product as in the DFT network}", None),
+        ("The model's own network", 5),
+        ("Its DFT-rescored copy", 6),
+    )
+    lines = [
+        r"\begin{tabular}{@{}l*{5}{c}@{}}",
+        r"\toprule",
+        " & ".join(["", *(name for _, name, _, _ in ENGINES)]) + r" \\",
+    ]
+    for label, index in labels:
+        if index is None:
+            lines += [
+                r"\midrule",
+                rf"\multicolumn{{6}}{{@{{}}l}}{{{label}}} \\",
+            ]
+            continue
+        cells = [columns[engine][index] for engine, *_ in ENGINES]
+        lines.append(" & ".join([label, *cells]) + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    (GENERATED / "dft_saddle_table.tex").write_text(
+        "\n".join(lines) + "\n", encoding="utf-8"
+    )
+
+
 def main() -> None:
     """
     Draw every figure and write the number tables.
@@ -2233,6 +2324,7 @@ def main() -> None:
     write_noise_table()
     write_ccsdt_table()
     write_common_table()
+    write_dft_saddle_table()
 
 
 if __name__ == "__main__":

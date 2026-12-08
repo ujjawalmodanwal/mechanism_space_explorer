@@ -17,7 +17,11 @@ whose saddle lands within 0.02 kcal/mol of an earlier confirmed saddle
 stops after the Sella step, since its frequencies and end check would
 repeat. Every seed appends one row, with its ORCA runs per stage, to
 results/dft_saddles/<system>/seeds.jsonl. Refine skips finished reactions
-and species, so a stopped run can be restarted.
+and species, so a stopped run can be restarted, and --reaction splits a
+system's reactions over several processes. An ORCA run that fails (an SCF
+not converged, or a crash) is repeated once from a fresh guess with up to
+500 cycles; a seed whose runs still fail is logged as engine_error, and the
+run goes on with the next seed.
 
 Run from the repository root, with ORCA and OpenMPI set up as in README:
 
@@ -31,6 +35,7 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from subprocess import CalledProcessError
 from typing import Any
 
 import numpy as np
@@ -38,6 +43,7 @@ from ase import Atoms
 from ase.build import minimize_rotation_and_translation
 from ase.calculators.calculator import CalculationFailed
 from ase.calculators.orca import ORCA, OrcaProfile
+from ase.io import ParseError
 from ase.units import kcal, mol
 
 import nrnet.refine as refine_module
@@ -70,16 +76,19 @@ from nrnet.ts_search import (
 SYSTEMS: tuple[str, ...] = ("hcooh", "hcooh_h2o", "hcho_nh3")
 SEED_ORDER: tuple[str, ...] = ("uma", "mace", "aimnet", "xtb", "ani1xnr")
 SAME_SADDLE_EV: float = 0.02 * kcal / mol
+ORCA_FAILURES = (CalculationFailed, CalledProcessError, ParseError)
 Step = Callable[[SearchState], TSStatus | None]
 
 
 @dataclass(slots=True)
 class CallCounter:
     """
-    Number of ORCA runs the DFT engine has made in this process.
+    Number of ORCA runs the DFT engine has made in this process, and how
+    many of them were retries after a failed run.
     """
 
     calls: int = 0
+    retries: int = 0
 
 
 COUNTER = CallCounter()
@@ -88,11 +97,20 @@ COUNTER = CallCounter()
 class CountedORCA(ORCA):
     """
     ORCA calculator that adds one to COUNTER per run.
+
+    Each run starts its SCF from the previous run's orbitals (orca.gbw,
+    ORCA's AutoStart). After a large geometry step this guess can keep the
+    SCF from converging in ORCA's 125 cycles; ORCA then stops without an
+    error code and ASE raises ParseError on reading. AutoTRAH is off with
+    the VV10 term of wB97M-V. Rarely, mpirun itself crashes and ORCA exits
+    with an error code (CalledProcessError). Either way the run is repeated
+    once from a fresh guess with up to 500 cycles before the error is
+    passed on.
     """
 
     def calculate(self, *args: Any, **kwargs: Any) -> None:
         """
-        Run ORCA once and count the run.
+        Run ORCA once and count the run; repeat it once after a failure.
 
         :param args: Positional arguments of ORCA.calculate.
         :type args: Any
@@ -102,7 +120,19 @@ class CountedORCA(ORCA):
         :rtype: None
         """
         COUNTER.calls += 1
-        super().calculate(*args, **kwargs)
+        try:
+            super().calculate(*args, **kwargs)
+        except (CalledProcessError, ParseError) as err:
+            COUNTER.calls += 1
+            COUNTER.retries += 1
+            print(f"Retry in {self.directory} after {err!r}", flush=True)
+            (self.directory / "orca.gbw").unlink(missing_ok=True)
+            blocks = self.parameters["orcablocks"]
+            self.parameters["orcablocks"] = f"{blocks}\n%scf MaxIter 500 end"
+            try:
+                super().calculate(*args, **kwargs)
+            finally:
+                self.parameters["orcablocks"] = blocks
 
 
 def load_counted_dft(settings: EngineSettings, multiplicity: int) -> ORCA:
@@ -256,20 +286,29 @@ class SeededSearch:
         """
         key = (reaction_id, state.pair_index)
         if key not in self.endpoints:
-            status = counted(relax_endpoints_step, state, calls, "endpoints")
+            try:
+                status = counted(
+                    relax_endpoints_step, state, calls, "endpoints"
+                )
+            except ORCA_FAILURES as err:
+                status, state.note = TSStatus.engine_error, str(err)
             self.endpoints[key] = (
                 status,
                 state.relaxed_reactant,
                 state.relaxed_product,
                 state.reactant_energy_ev,
                 state.product_energy_ev,
+                state.note,
             )
             return status
-        status, reactant, product, e_reactant, e_product = self.endpoints[key]
+        status, reactant, product, e_reactant, e_product, note = self.endpoints[
+            key
+        ]
         state.relaxed_reactant = None if reactant is None else reactant.copy()
         state.relaxed_product = None if product is None else product.copy()
         state.reactant_energy_ev = e_reactant
         state.product_energy_ev = e_product
+        state.note = note
         calls["endpoints"] = 0
         return status
 
@@ -306,6 +345,7 @@ class SeededSearch:
         state.seed = seed.atoms
         calls: dict[str, int] = {}
         started, same, status = time.monotonic(), False, None
+        retries = COUNTER.retries
         try:
             status = self.endpoints_stage(candidate.reaction_id, state, calls)
             if status is None:
@@ -319,7 +359,7 @@ class SeededSearch:
                 status = counted(confirm_step, state, calls, "confirm")
         except UnsupportedSpecies:
             status = TSStatus.unsupported
-        except CalculationFailed as err:
+        except ORCA_FAILURES as err:
             status, state.note = TSStatus.engine_error, str(err)
         row = {
             "system": self.system,
@@ -338,6 +378,7 @@ class SeededSearch:
             ),
             **{f"calls_{name}": count for name, count in calls.items()},
             "calls_total": sum(calls.values()),
+            "scf_retries": COUNTER.retries - retries,
             "wall_s": round(time.monotonic() - started, 1),
             "note": state.note,
         }
@@ -355,6 +396,12 @@ def build_parser() -> argparse.ArgumentParser:
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--system", action="append", dest="systems")
+    parser.add_argument(
+        "--reaction",
+        action="append",
+        dest="reactions",
+        help="search only these reaction ids (repeatable)",
+    )
     parser.add_argument("--max-seeds", type=int, default=len(SEED_ORDER))
     parser.add_argument("--nprocs", type=int, default=4)
     parser.add_argument("--maxcore-mb", type=int, default=1500)
@@ -374,7 +421,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     ENGINE_LOADERS["dft"] = load_counted_dft
     for system in args.systems or SYSTEMS:
-        seeds = system_seeds(args.results_dir, system)
+        seeds = {
+            rid: items
+            for rid, items in system_seeds(args.results_dir, system).items()
+            if items and (not args.reactions or rid in args.reactions)
+        }
+        if not seeds:
+            continue
         job = build_refine_job(
             system,
             "dft",
@@ -383,7 +436,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.results_dir,
             refine_module.DEFAULT_ENGINES_CONFIG,
             refine_module.DEFAULT_SEARCH_CONFIG,
-            reactions=[rid for rid, items in seeds.items() if items],
+            reactions=list(seeds),
         )
         job.engine_settings.extra.update(
             nprocs=args.nprocs, maxcore_mb=args.maxcore_mb

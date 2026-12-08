@@ -1,0 +1,74 @@
+5
+Properties=species:S:1:pos:R:3 charge=0 spin=1 reaction_id=R001 pair_index=2 replicate="_JSON [\"runs/sweep/hcooh_h2o/T300_k0.03/g4\", 15]" time_fs=8530.0 atom_ids="0 1 2 3 4" side=before pbc="F F F"
+O        2.30622069      -1.28487882      -0.76197877
+C        1.57604470      -0.38149995      -0.84441335
+O        1.21790339       0.63072369      -1.48934821
+H        0.48649080       0.45499657      -0.42308052
+H        0.62526992      -0.32201343       0.23522699
+8
+Properties=species:S:1:pos:R:3 charge=0 spin=1 reaction_id=R002 pair_index=0 replicate="_JSON [\"runs/sweep/hcooh_h2o/T300_k0.03/g2\", 28]" time_fs=8235.0 atom_ids="0 1 2 3 4 5 6 7" side=before pbc="F F F"
+O       -0.58518324      -0.37583515       0.72973775
+C        0.36137201       0.01237538       0.13722709
+O        1.58005094       0.13712402       0.18616462
+H        2.05983013       0.68181293      -2.71082905
+H       -0.11471751       0.50954484      -1.08383885
+O        1.74050877       1.24407340      -1.99246989
+H        0.61400401       0.89597094      -1.67569869
+H        2.04183398       0.83135899      -1.09942544
+5
+Properties=species:S:1:pos:R:3 charge=0 spin=1 reaction_id=R003 pair_index=0 replicate="_JSON [\"runs/sweep/hcooh_h2o/T300_k0.03/g2\", 21]" time_fs=6220.0 atom_ids="0 1 2 3 4" side=before pbc="F F F"
+O       -0.24827131       0.35341238       0.38163029
+C       -0.90934284       0.58126255      -1.32043442
+O       -0.24301269       0.90341296      -2.18624189
+H        0.43940639      -0.32535012       0.43372832
+H       -1.40630843       0.12214508      -0.36963503
+8
+Properties=species:S:1:pos:R:3 charge=0 spin=1 reaction_id=R004 pair_index=1 replicate="_JSON [\"runs/sweep/hcooh_h2o/T300_k0.035/g4\", 36]" time_fs=4440.0 atom_ids="0 1 2 3 4 5 6 7" side=before pbc="F F F"
+O        1.45024525       0.68356037       0.40942144
+C        0.71797613       0.25168705      -1.17991945
+O        1.27994893       0.63021735      -2.10480331
+H        2.40311362       0.54331905       0.43218223
+H       -0.15384173      -0.41469384      -0.37078717
+O       -0.30522153      -0.80878130       0.79805400
+H       -1.07735598      -0.41998732       1.22280792
+H        0.61750210      -0.14153395       0.93806298
+4
+Properties=species:S:1:pos:R:3 charge=0 spin=2 reaction_id=R005 pair_index=1 replicate="_JSON [\"runs/sweep/hcooh_h2o/T300_k0.03/g3\", 11]" time_fs=9625.0 atom_ids="0 1 2 3" side=before pbc="F F F"
+O        0.33121902       0.96700002       1.76317448
+C        0.56399878       0.57643891       0.64987123
+O        0.39293870       0.34956313      -0.47638499
+H       -0.87685260       1.52250122       1.95996125
+4
+Properties=species:S:1:pos:R:3 charge=0 spin=2 reaction_id=R007 pair_index=0 replicate="_JSON [\"runs/sweep/hcooh_h2o/T300_k0.03/g6\", 15]" time_fs=6170.0 atom_ids="0 1 2 4" side=before pbc="F F F"
+O       -0.30036717       0.44595451      -0.24719572
+C        0.38862347       0.21629085      -1.17895356
+O        0.71669068      -0.13867753      -2.25697390
+H        1.71338378       0.67665356      -0.64261348
+8
+Properties=species:S:1:pos:R:3 charge=0 spin=1 reaction_id=R006 pair_index=1 replicate="_JSON [\"runs/sweep/hcooh_h2o/T300_k0.035/g2\", 26]" time_fs=4790.0 atom_ids="0 1 2 3 4 5 6 7" side=before pbc="F F F"
+O        0.06072723       0.98048351      -1.57767859
+C        0.31755087       0.38209911      -0.58082676
+O        0.57800688      -0.95640875      -0.47556593
+H        0.35614902      -1.33490068      -1.33736352
+H       -0.64895689       0.56506977       0.45958915
+O        1.35731526       1.03854293       0.44051379
+H        0.19906625       0.89503975       0.89937265
+H        1.95764305       0.33607733       0.73573564
+8
+Properties=species:S:1:pos:R:3 charge=0 spin=1 reaction_id=R008 pair_index=0 replicate="_JSON [\"runs/sweep/hcooh_h2o/T300_k0.03/g6\", 30]" time_fs=4965.0 atom_ids="0 1 2 3 4 5 6 7" side=before pbc="F F F"
+O        1.31399272       0.79279427       0.65331148
+C        0.59035820       0.30245058      -0.37086404
+O        1.16024758       0.18843293      -1.53458724
+H        2.23276012       0.81746232       0.34519961
+H       -0.46060618       0.56661061      -0.26554058
+O        0.45588646      -1.41481162      -0.23226882
+H        1.04722298      -1.74608051       0.45679252
+H        1.01982131      -1.02852727      -1.23571869
+6
+Properties=species:S:1:pos:R:3 charge=0 spin=1 reaction_id=R010 pair_index=0 replicate="_JSON [\"runs/sweep/hcooh_h2o/T300_k0.035/g6\", 4]" time_fs=8870.0 atom_ids="0 1 2 3 5 7" side=before pbc="F F F"
+O        0.08388744       0.89583530      -0.41709323
+C        1.56201535       0.34731915      -0.89426528
+O        2.18844162       1.18543280      -0.19755881
+H       -0.42196893       0.21997720       0.05361561
+O        1.65835187      -0.54164672      -1.64676229
+H        1.01152604       1.45550476       0.15295149

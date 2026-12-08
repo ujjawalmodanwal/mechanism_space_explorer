@@ -1,0 +1,83 @@
+4
+Properties=species:S:1:pos:R:3 HCHO=T and=T NH3=T reactant=T geometry,=T N=T facing=T C=T at=T 3.5=T A=T charge=0 spin=1 key=CH2O-021b6208 smiles=C=O inchikey=WSFSSNUMVMOOMR-UHFFFAOYSA-N multiplicity=1 pbc="F F F"
+C        0.00000013      -0.00094326      -0.00000008
+O       -0.00000019       1.19721704       0.00000002
+H       -0.93898760      -0.58313683       0.00000019
+H        0.93898765      -0.58313695      -0.00000014
+4
+Properties=species:S:1:pos:R:3 charge=0 spin=1 key=CH2O-63452dc2 smiles="[H]/[C-]=[O+][H]" inchikey=UUOIGPDTLYBNGY-UHFFFAOYSA-N multiplicity=1 pbc="F F F"
+C       -0.05616794      -0.92557561       1.44844516
+O       -0.88204668      -0.08743748       0.88329910
+H       -0.39780261      -1.95382051       1.17126341
+H       -1.59355617      -0.49679150       0.36043567
+5
+Properties=species:S:1:pos:R:3 charge=0 spin=1 key=CH3N-109a8232 smiles=C=N inchikey=WDWDWGRYHDPSDS-UHFFFAOYSA-N multiplicity=1 pbc="F F F"
+C        0.87116782       1.01719647       0.03088547
+H        1.56551687       1.73264906      -0.41645254
+H       -0.09822543       0.90932295      -0.45311202
+N        1.12361155       0.32373343       1.05452722
+H        2.06074798       0.52176254       1.40528443
+6
+Properties=species:S:1:pos:R:3 charge=0 spin=1 key=CH3NO-3bd83c2e smiles=NC=O inchikey=ZHNUHDYFZUAESO-UHFFFAOYSA-N multiplicity=1 pbc="F F F"
+C       -0.02591883       0.67571663       0.85336558
+O        0.45489703       0.11833855       1.81096044
+H       -0.68392257       1.55621485       0.94613552
+N        0.16944634       0.30043185      -0.43402487
+H        0.76689023      -0.48477340      -0.63031473
+H       -0.23208242       0.81917050      -1.19273703
+6
+Properties=species:S:1:pos:R:3 charge=0 spin=1 key=CH3NO-e12e7f58 smiles="[H]/N=CO" inchikey=ZHNUHDYFZUAESO-UHFFFAOYSA-N multiplicity=1 pbc="F F F"
+C       -0.26468080       0.27767023       1.20928387
+O        0.17861902       1.09277447       0.22237506
+H       -1.13628541       0.71533732       1.68600643
+N        0.19045114      -0.83012510       1.59075715
+H        0.95457025       0.70103475      -0.19920603
+H        1.00978868      -1.12644147       1.05952936
+8
+Properties=species:S:1:pos:R:3 charge=0 spin=1 key=CH5NO-cfd9fd04 smiles=NCO inchikey=XMYQHJDBLRZMLW-UHFFFAOYSA-N multiplicity=1 pbc="F F F"
+C        0.62696811      -0.15882324       0.88587254
+O        0.04513864       0.45902365      -0.26019099
+H        1.70032225       0.04419961       0.92423266
+H        0.48252128      -1.22516069       0.72376252
+N        0.05467300       0.20338701       2.15027294
+H        0.24929127       1.16443339       2.39896339
+H        0.25721164       1.39756326      -0.24746974
+H       -0.94790978       0.06569451       2.15104346
+4
+Properties=species:S:1:pos:R:3 charge=0 spin=1 key=CHNO-2ebc5e12 smiles=N#CO inchikey=XLJMAIOERFSOGZ-UHFFFAOYSA-N multiplicity=1 pbc="F F F"
+C       -0.10007935       0.21921552       0.90080077
+O       -0.79810281       1.10288849       1.54767984
+N        0.48034304      -0.60722384       0.34998745
+H       -0.43423306       1.98730157       1.40244807
+3
+Properties=species:S:1:pos:R:3 charge=0 spin=2 key=CHO-5e7af12d smiles=None inchikey=None multiplicity=2 pbc="F F F"
+C        0.86966465       2.75067727       0.60649374
+O        1.18264987       1.65221451       0.35452800
+H        1.05116400       3.63058697      -0.06861643
+2
+Properties=species:S:1:pos:R:3 charge=0 spin=1 key=CO-72c368ed smiles="[C-]#[O+]" inchikey=UGFAIRIUMAVXCW-UHFFFAOYSA-N multiplicity=1 pbc="F F F"
+C        0.82735565       1.24062515       2.02211172
+O        1.11537257       2.24289674       2.44231452
+1
+Properties=species:S:1:pos:R:3 charge=0 spin=2 key=H-34ba85c0 smiles=None inchikey=None multiplicity=2 pbc="F F F"
+H        3.22244162      -0.23840576      -2.14699483
+2
+Properties=species:S:1:pos:R:3 charge=0 spin=1 key=H2-212475fb smiles="[H][H]" inchikey=UFHFLCQGNIYNRP-UHFFFAOYSA-N multiplicity=1 pbc="F F F"
+H        0.51668311       0.43327523       4.55681399
+H        0.51657925       0.69456530       5.25048814
+3
+Properties=species:S:1:pos:R:3 charge=0 spin=2 key=H2N-7076b15f smiles=None inchikey=None multiplicity=2 pbc="F F F"
+N       -0.66177537       1.87160837       1.23630088
+H        0.27141658       1.76455609       1.64672068
+H       -0.48842143       2.43295763       0.39630885
+3
+Properties=species:S:1:pos:R:3 charge=0 spin=1 key=H2O-2ebfe80f smiles=O inchikey=XLYOFNOQVPJJNP-UHFFFAOYSA-N multiplicity=1 pbc="F F F"
+O       -1.34749493      -0.92231105       1.74186413
+H       -1.13574267      -1.86033690       1.73829626
+H       -0.50512203      -0.47710139       1.61171654
+4
+Properties=species:S:1:pos:R:3 HCHO=T and=T NH3=T reactant=T geometry,=T N=T facing=T C=T at=T 3.5=T A=T charge=0 spin=1 key=H3N-1414a4ee smiles=N inchikey=QGZKDVFQNNGYKY-UHFFFAOYSA-N multiplicity=1 pbc="F F F"
+N        0.00000015      -0.00005563       3.50332710
+H       -0.00000007       0.94036531       3.87891201
+H        0.81443651      -0.47015479       3.87888050
+H       -0.81443659      -0.47015488       3.87888039

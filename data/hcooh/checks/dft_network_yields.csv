@@ -1,0 +1,4 @@
+network,temperature_k,state,yield
+dft,1000.0,CO-72c368ed + H2O-2ebfe80f,0.9101
+dft,1000.0,CO2-9d2ea55c + H2-212475fb,0.0899
+dft,1000.0,unreacted,0.0

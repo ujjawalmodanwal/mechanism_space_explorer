@@ -1,0 +1,55 @@
+{"temperature_k": 298.15, "ranker": "R0", "position": 1, "state": "CO-72c368ed + H2-212475fb + H3N-1414a4ee", "score": -0.33330704022773716, "path": []}
+{"temperature_k": 298.15, "ranker": "R0", "position": 2, "state": "CH3NO-3bd83c2e + H2-212475fb", "score": -0.32007051194977976, "path": []}
+{"temperature_k": 298.15, "ranker": "R0", "position": 3, "state": "CH5NO-cfd9fd04", "score": -0.022837000128674845, "path": []}
+{"temperature_k": 298.15, "ranker": "R1", "position": 1, "state": "CH5NO-cfd9fd04", "score": 1.703543270911723, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH5NO-cfd9fd04"]}
+{"temperature_k": 298.15, "ranker": "R1", "position": 2, "state": "CH3NO-3bd83c2e + H2-212475fb", "score": 3.0787877203210883, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH3NO-3bd83c2e + H2-212475fb"]}
+{"temperature_k": 298.15, "ranker": "R1", "position": 3, "state": "CH2O-63452dc2 + H3N-1414a4ee", "score": 3.5221399611855304, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH2O-63452dc2 + H3N-1414a4ee"]}
+{"temperature_k": 298.15, "ranker": "R1", "position": 4, "state": "CO-72c368ed + H2-212475fb + H3N-1414a4ee", "score": 3.5423744820327556, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CO-72c368ed + H2-212475fb + H3N-1414a4ee"]}
+{"temperature_k": 298.15, "ranker": "R1", "position": 5, "state": "CH3N-109a8232 + H2O-2ebfe80f", "score": 4.093832614516941, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH5NO-cfd9fd04", "CH3N-109a8232 + H2O-2ebfe80f"]}
+{"temperature_k": 298.15, "ranker": "R2", "position": 1, "state": "CH5NO-cfd9fd04", "score": 1.703543270911723, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH5NO-cfd9fd04"]}
+{"temperature_k": 298.15, "ranker": "R2", "position": 2, "state": "CH3N-109a8232 + H2O-2ebfe80f", "score": 2.3674523434765433, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH5NO-cfd9fd04", "CH3N-109a8232 + H2O-2ebfe80f"]}
+{"temperature_k": 298.15, "ranker": "R2", "position": 3, "state": "CH3NO-3bd83c2e + H2-212475fb", "score": 3.0787877203210883, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH3NO-3bd83c2e + H2-212475fb"]}
+{"temperature_k": 298.15, "ranker": "R2", "position": 4, "state": "CH2O-63452dc2 + H3N-1414a4ee", "score": 3.429064928385742, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH5NO-cfd9fd04", "CH2O-63452dc2 + H3N-1414a4ee"]}
+{"temperature_k": 298.15, "ranker": "R2", "position": 5, "state": "CO-72c368ed + H2-212475fb + H3N-1414a4ee", "score": 3.5423744820327556, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CO-72c368ed + H2-212475fb + H3N-1414a4ee"]}
+{"temperature_k": 298.15, "ranker": "R3", "position": 1, "state": "CH5NO-cfd9fd04", "score": 1.0, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH5NO-cfd9fd04"]}
+{"temperature_k": 298.15, "ranker": "R3", "position": 2, "state": "CH3N-109a8232 + H2O-2ebfe80f", "score": 5.992526167014624e-12, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH5NO-cfd9fd04", "CH3N-109a8232 + H2O-2ebfe80f"]}
+{"temperature_k": 298.15, "ranker": "R3", "position": 3, "state": "CH3NO-3bd83c2e + H2-212475fb", "score": 5.669556997739869e-24, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH3NO-3bd83c2e + H2-212475fb"]}
+{"temperature_k": 298.15, "ranker": "R3", "position": 4, "state": "CH2O-63452dc2 + H3N-1414a4ee", "score": 6.802001581494802e-30, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH5NO-cfd9fd04", "CH2O-63452dc2 + H3N-1414a4ee"]}
+{"temperature_k": 298.15, "ranker": "R3", "position": 5, "state": "CO-72c368ed + H2-212475fb + H3N-1414a4ee", "score": 8.266242991189269e-32, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CO-72c368ed + H2-212475fb + H3N-1414a4ee"]}
+{"temperature_k": 298.15, "ranker": "R4", "position": 1, "state": "CH5NO-cfd9fd04", "score": 3.5785979664592705e-13, "path": []}
+{"temperature_k": 298.15, "ranker": "R4", "position": 2, "state": "CH3NO-3bd83c2e + H2-212475fb", "score": 2.028906514283832e-36, "path": []}
+{"temperature_k": 298.15, "ranker": "R4", "position": 3, "state": "CH3N-109a8232 + H2O-2ebfe80f", "score": 1.5775402036920967e-37, "path": []}
+{"temperature_k": 298.15, "ranker": "R4", "position": 4, "state": "CH2O-63452dc2 + H3N-1414a4ee", "score": 6.335821232883109e-44, "path": []}
+{"temperature_k": 298.15, "ranker": "R4", "position": 5, "state": "CO-72c368ed + H2-212475fb + H3N-1414a4ee", "score": 2.958156035853029e-44, "path": []}
+{"temperature_k": 298.15, "ranker": "R4_no_barrierless", "position": 1, "state": "CH5NO-cfd9fd04", "score": 3.5785979664592705e-13, "path": []}
+{"temperature_k": 298.15, "ranker": "R4_no_barrierless", "position": 2, "state": "CH3NO-3bd83c2e + H2-212475fb", "score": 2.028906514283832e-36, "path": []}
+{"temperature_k": 298.15, "ranker": "R4_no_barrierless", "position": 3, "state": "CH3N-109a8232 + H2O-2ebfe80f", "score": 1.5775402036920967e-37, "path": []}
+{"temperature_k": 298.15, "ranker": "R4_no_barrierless", "position": 4, "state": "CH2O-63452dc2 + H3N-1414a4ee", "score": 6.335821232883109e-44, "path": []}
+{"temperature_k": 298.15, "ranker": "R4_no_barrierless", "position": 5, "state": "CO-72c368ed + H2-212475fb + H3N-1414a4ee", "score": 2.958156035853029e-44, "path": []}
+{"temperature_k": 600.0, "ranker": "R0", "position": 1, "state": "CO-72c368ed + H2-212475fb + H3N-1414a4ee", "score": -0.6992807553524472, "path": []}
+{"temperature_k": 600.0, "ranker": "R0", "position": 2, "state": "CH3NO-3bd83c2e + H2-212475fb", "score": -0.23874599613554892, "path": []}
+{"temperature_k": 600.0, "ranker": "R1", "position": 1, "state": "CH5NO-cfd9fd04", "score": 2.2328704335841394, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH5NO-cfd9fd04"]}
+{"temperature_k": 600.0, "ranker": "R1", "position": 2, "state": "CH2O-63452dc2 + H3N-1414a4ee", "score": 3.514708697169226, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH2O-63452dc2 + H3N-1414a4ee"]}
+{"temperature_k": 600.0, "ranker": "R1", "position": 3, "state": "CO-72c368ed + H2-212475fb + H3N-1414a4ee", "score": 3.5316507127399746, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CO-72c368ed + H2-212475fb + H3N-1414a4ee"]}
+{"temperature_k": 600.0, "ranker": "R1", "position": 4, "state": "CH3NO-3bd83c2e + H2-212475fb", "score": 3.592845060677064, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH3NO-3bd83c2e + H2-212475fb"]}
+{"temperature_k": 600.0, "ranker": "R1", "position": 5, "state": "CH3N-109a8232 + H2O-2ebfe80f", "score": 4.634989631166718, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH5NO-cfd9fd04", "CH3N-109a8232 + H2O-2ebfe80f"]}
+{"temperature_k": 600.0, "ranker": "R2", "position": 1, "state": "CH5NO-cfd9fd04", "score": 2.2328704335841394, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH5NO-cfd9fd04"]}
+{"temperature_k": 600.0, "ranker": "R2", "position": 2, "state": "CH3N-109a8232 + H2O-2ebfe80f", "score": 2.8800014718417515, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH5NO-cfd9fd04", "CH3N-109a8232 + H2O-2ebfe80f"]}
+{"temperature_k": 600.0, "ranker": "R2", "position": 3, "state": "CH2O-63452dc2 + H3N-1414a4ee", "score": 3.514708697169226, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH2O-63452dc2 + H3N-1414a4ee"]}
+{"temperature_k": 600.0, "ranker": "R2", "position": 4, "state": "CO-72c368ed + H2-212475fb + H3N-1414a4ee", "score": 3.5316507127399746, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CO-72c368ed + H2-212475fb + H3N-1414a4ee"]}
+{"temperature_k": 600.0, "ranker": "R2", "position": 5, "state": "CH3NO-3bd83c2e + H2-212475fb", "score": 3.592845060677064, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH3NO-3bd83c2e + H2-212475fb"]}
+{"temperature_k": 600.0, "ranker": "R3", "position": 1, "state": "CH5NO-cfd9fd04", "score": 0.9999999999668024, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH5NO-cfd9fd04"]}
+{"temperature_k": 600.0, "ranker": "R3", "position": 2, "state": "CH3N-109a8232 + H2O-2ebfe80f", "score": 3.6672040836895203e-06, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH5NO-cfd9fd04", "CH3N-109a8232 + H2O-2ebfe80f"]}
+{"temperature_k": 600.0, "ranker": "R3", "position": 3, "state": "CH2O-63452dc2 + H3N-1414a4ee", "score": 1.7101287786582857e-11, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH2O-63452dc2 + H3N-1414a4ee"]}
+{"temperature_k": 600.0, "ranker": "R3", "position": 4, "state": "CO-72c368ed + H2-212475fb + H3N-1414a4ee", "score": 1.2323160353792228e-11, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CO-72c368ed + H2-212475fb + H3N-1414a4ee"]}
+{"temperature_k": 600.0, "ranker": "R3", "position": 5, "state": "CH3NO-3bd83c2e + H2-212475fb", "score": 3.773219112410699e-12, "path": ["CH2O-021b6208 + H3N-1414a4ee", "CH3NO-3bd83c2e + H2-212475fb"]}
+{"temperature_k": 600.0, "ranker": "R4", "position": 1, "state": "CH5NO-cfd9fd04", "score": 9.681007387862071e-05, "path": []}
+{"temperature_k": 600.0, "ranker": "R4", "position": 2, "state": "CH3N-109a8232 + H2O-2ebfe80f", "score": 2.8637221476076967e-08, "path": []}
+{"temperature_k": 600.0, "ranker": "R4", "position": 3, "state": "CO-72c368ed + H2-212475fb + H3N-1414a4ee", "score": 9.742465738851338e-14, "path": []}
+{"temperature_k": 600.0, "ranker": "R4", "position": 4, "state": "CH3NO-3bd83c2e + H2-212475fb", "score": 2.98303818764542e-14, "path": []}
+{"temperature_k": 600.0, "ranker": "R4", "position": 5, "state": "CH2O-63452dc2 + H3N-1414a4ee", "score": 1.0181372142916413e-20, "path": []}
+{"temperature_k": 600.0, "ranker": "R4_no_barrierless", "position": 1, "state": "CH5NO-cfd9fd04", "score": 9.681007387862071e-05, "path": []}
+{"temperature_k": 600.0, "ranker": "R4_no_barrierless", "position": 2, "state": "CH3N-109a8232 + H2O-2ebfe80f", "score": 2.8637221476076967e-08, "path": []}
+{"temperature_k": 600.0, "ranker": "R4_no_barrierless", "position": 3, "state": "CO-72c368ed + H2-212475fb + H3N-1414a4ee", "score": 9.742465738851338e-14, "path": []}
+{"temperature_k": 600.0, "ranker": "R4_no_barrierless", "position": 4, "state": "CH3NO-3bd83c2e + H2-212475fb", "score": 2.98303818764542e-14, "path": []}
+{"temperature_k": 600.0, "ranker": "R4_no_barrierless", "position": 5, "state": "CH2O-63452dc2 + H3N-1414a4ee", "score": 1.0181372142916413e-20, "path": []}

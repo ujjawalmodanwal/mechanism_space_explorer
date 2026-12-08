@@ -22,7 +22,9 @@ Status: all five engines have refined all four systems. DFT
 about five weeks on the available machine. Instead, DFT single points
 check every structure the engines stored, plus 80 IRC paths (section
 4.2). The write-up with figures:
-[reports/present_study/main.pdf](reports/present_study/main.pdf).
+[reports/present_study/main.pdf](reports/present_study/main.pdf), with its
+Supporting Information in
+[reports/present_study/supporting.pdf](reports/present_study/supporting.pdf).
 
 Findings so far:
 
@@ -273,7 +275,7 @@ equation; a main product must reach 1%. Tables in
 DLPNO-CCSD(T)/def2-TZVPP (TightPNO) single points on UMA's structures
 (MACE's for the water-assisted decarboxylation), electronic barriers from
 the separated reacting molecules; T1 diagnostics all at or below 0.022.
-Full table: `data/benchmark/ccsdt_compare.csv` and Table 7 of the report.
+Full table: `data/benchmark/ccsdt_compare.csv` and Table S2 of the Supporting Information.
 
 | Step | CCSD(T) | DFT, same shapes | UMA | MACE | AIMNet2 | xTB | ANI-1xnr |
 |---|---|---|---|---|---|---|---|
