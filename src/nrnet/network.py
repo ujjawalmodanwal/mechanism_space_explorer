@@ -3,7 +3,8 @@ Reaction network construction and Eyring transition state theory rates.
 
 Builds directed graphs where nodes represent reaction states with Gibbs free
 energies and edges represent elementary steps with forward activation barriers
-and Eyring rate constants.
+and Eyring rate constants. Steps that join the same two states share one edge
+whose rate constant is the sum of theirs.
 """
 
 from collections.abc import Mapping, Sequence
@@ -21,6 +22,7 @@ __all__ = [
     "apply_barrier",
     "build_network",
     "eyring_rate",
+    "parallel_ts_ev",
     "populate_nodes",
 ]
 
@@ -44,6 +46,8 @@ class ReactionBarrier:
     :type source: str
     :param literature_name: Literature reaction identifier name if applicable.
     :type literature_name: str or None
+    :param reaction_id: Frozen reaction the barrier belongs to, if known.
+    :type reaction_id: str or None
     """
 
     state_a: str
@@ -52,6 +56,7 @@ class ReactionBarrier:
     barrierless: bool = False
     source: str = "md"
     literature_name: str | None = None
+    reaction_id: str | None = None
 
 
 def eyring_rate(dg_act_ev: float, temperature_k: float) -> float:
@@ -163,11 +168,41 @@ def add_bidirectional_barrier_edges(
         )
 
 
+def parallel_ts_ev(
+    ts_a_ev: float, ts_b_ev: float, temperature_k: float
+) -> float:
+    """
+    Effective transition state free energy of two parallel steps.
+
+    Two steps that join the same pair of states act as one edge whose rate
+    constant is the sum of theirs, so the effective transition state lies at
+    -kT ln(exp(-G_a/kT) + exp(-G_b/kT)), at most kT ln 2 below the lower one.
+
+    :param ts_a_ev: Transition state free energy of one step in eV.
+    :type ts_a_ev: float
+    :param ts_b_ev: Transition state free energy of the other step in eV.
+    :type ts_b_ev: float
+    :param temperature_k: Reaction temperature in Kelvin.
+    :type temperature_k: float
+    :return: Effective transition state free energy in eV.
+    :rtype: float
+    """
+    thermal_energy = units.kB * temperature_k
+    return float(
+        -thermal_energy
+        * np.logaddexp(-ts_a_ev / thermal_energy, -ts_b_ev / thermal_energy)
+    )
+
+
 def apply_barrier(
     graph: nx.DiGraph, barrier: ReactionBarrier, temperature_k: float
 ) -> int:
     """
     Add bidirectional edges for barrier and return 1 if clamped else 0.
+
+    When an earlier step already joins the same two states, both steps
+    share the edge with the sum of their rate constants, and the edge keeps
+    the labels of the step with the lower transition state.
 
     :param graph: Reaction network graph.
     :type graph: nx.DiGraph
@@ -182,17 +217,30 @@ def apply_barrier(
     g_b_ev = graph.nodes[barrier.state_b]["g_ev"]
     ts_raw_ev = g_a_ev + float(barrier.dg_act_ev)
     ts_ev = max(ts_raw_ev, g_a_ev, g_b_ev)
+    clamped = 0 if barrier.barrierless else int(ts_ev > ts_raw_ev)
+    barrierless = barrier.barrierless
+    source, name = barrier.source, barrier.literature_name
+    earlier = graph.get_edge_data(barrier.state_a, barrier.state_b)
+    if earlier is not None:
+        if earlier["ts_ev"] <= ts_ev:
+            barrierless = earlier["barrierless"]
+            source, name = earlier["source"], earlier["literature_name"]
+        ts_ev = max(
+            parallel_ts_ev(earlier["ts_ev"], ts_ev, temperature_k),
+            g_a_ev,
+            g_b_ev,
+        )
     add_bidirectional_barrier_edges(
         graph,
         barrier.state_a,
         barrier.state_b,
         ts_ev,
         temperature_k,
-        barrierless=barrier.barrierless,
-        edge_source=barrier.source,
-        literature_name=barrier.literature_name,
+        barrierless=barrierless,
+        edge_source=source,
+        literature_name=name,
     )
-    return 0 if barrier.barrierless else int(ts_ev > ts_raw_ev)
+    return clamped
 
 
 def populate_nodes(graph: nx.DiGraph, state_g_ev: Mapping[str, float]) -> None:

@@ -199,6 +199,7 @@ def candidate_barrier(
         barrierless=barrierless,
         source=candidate.source,
         literature_name=candidate.literature_name,
+        reaction_id=candidate.reaction_id,
     )
 
 

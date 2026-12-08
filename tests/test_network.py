@@ -126,3 +126,31 @@ def test_barrierless_arrow_does_not_increase_clamped_count() -> None:
     ]
     graph = build_network(energies, barriers, 298.15)
     assert graph.graph["clamped"] == 1
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_parallel_steps_add_their_rates(reverse: bool) -> None:
+    """
+    Verify two steps between the same states share one edge with the sum
+    of their rate constants, in either order and either direction.
+
+    :param reverse: Whether the slower step is listed first.
+    :type reverse: bool
+    :return: None.
+    :rtype: None
+    """
+    temp = 1000.0
+    energies = {"A": 0.0, "B": -0.05}
+    fast = ReactionBarrier("A", "B", 63.4 * KCAL_MOL_EV, literature_name="bare")
+    slow = ReactionBarrier(
+        "B", "A", 78.4 * KCAL_MOL_EV, literature_name="aided"
+    )
+    barriers = [slow, fast] if reverse else [fast, slow]
+    graph = build_network(energies, barriers, temp)
+    slow_from_a = 78.4 * KCAL_MOL_EV - 0.05
+    expected = eyring_rate(63.4 * KCAL_MOL_EV, temp) + eyring_rate(
+        slow_from_a, temp
+    )
+    assert graph.edges["A", "B"]["rate_s"] == pytest.approx(expected)
+    assert graph.edges["A", "B"]["literature_name"] == "bare"
+    assert graph.edges["B", "A"]["ts_ev"] == graph.edges["A", "B"]["ts_ev"]

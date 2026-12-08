@@ -1,0 +1,17 @@
+system,network,temperature_k,reaction_id,state_a,state_b,dg_act_kcal_mol,ts_above_first_state_kcal_mol,kept_by_old_code,lowest
+hcooh_h2o,mace,1000.0,R001,CH2O2-2a71d22e + H2O-2ebfe80f,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,67.79,67.79,False,True
+hcooh_h2o,mace,1000.0,R002,CH2O2-2a71d22e + H2O-2ebfe80f,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,79.83,79.83,True,False
+hcooh_h2o,mace,1000.0,R003,CH2O2-2a71d22e + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,63.4,63.4,False,True
+hcooh_h2o,mace,1000.0,R004,CH2O2-2a71d22e + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,78.27,78.27,True,False
+hcooh_h2o,aimnet,1000.0,R003,CH2O2-2a71d22e + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,79.06,79.06,False,True
+hcooh_h2o,aimnet,1000.0,R004,CH2O2-2a71d22e + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,106.18,106.18,True,False
+hcooh_h2o,dft_mace,1000.0,R001,CH2O2-2a71d22e + H2O-2ebfe80f,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,67.07,67.07,False,True
+hcooh_h2o,dft_mace,1000.0,R002,CH2O2-2a71d22e + H2O-2ebfe80f,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,79.79,79.79,True,False
+hcooh_h2o,dft_mace,1000.0,R003,CH2O2-2a71d22e + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,63.25,63.25,False,True
+hcooh_h2o,dft_mace,1000.0,R004,CH2O2-2a71d22e + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,78.55,78.55,True,False
+hcooh_h2o,dft_aimnet,1000.0,R003,CH2O2-2a71d22e + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,73.25,73.25,False,True
+hcooh_h2o,dft_aimnet,1000.0,R004,CH2O2-2a71d22e + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,108.08,108.08,True,False
+hcooh_h2o,dft,1000.0,R001,CH2O2-2a71d22e + H2O-2ebfe80f,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,68.04,68.04,False,True
+hcooh_h2o,dft,1000.0,R002,CH2O2-2a71d22e + H2O-2ebfe80f,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,79.06,79.06,True,False
+hcooh_h2o,dft,1000.0,R003,CH2O2-2a71d22e + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,63.41,63.41,False,True
+hcooh_h2o,dft,1000.0,R004,CH2O2-2a71d22e + H2O-2ebfe80f,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,78.37,78.37,True,False

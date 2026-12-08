@@ -252,9 +252,10 @@ equation; a main product must reach 1%. Tables in
 | CPD + MA, 298 K | same | same | same | differs | same | endo adduct (50%) |
 | CPD + MA, 493 K | differs | same | differs | same | same | endo adduct (64%) |
 
-- Twins against the UMA twin (same DFT level, different steps): AIMNet2
-  differs on HCOOH + H2O (CO2 + H2 68%), ANI-1xnr on CPD + MA (no
-  Diels-Alder step), xTB at 493 K (endo/exo near tie).
+- Twins against the UMA twin (same DFT level, different steps): ANI-1xnr
+  differs on CPD + MA (no Diels-Alder step), xTB at 493 K (endo/exo near
+  tie). AIMNet2's earlier difference on HCOOH + H2O (CO2 + H2 68%) came
+  from a network bug, fixed on 2026-12-08 (F22 in the log).
 - Swaps: xTB's barriers alone or its reaction energies alone each flip
   the formic acid product; for HCHO + NH3 at 600 K only its reaction
   energies do. AIMNet2's barriers alone stop the Diels-Alder reaction at
@@ -264,8 +265,8 @@ equation; a main product must reach 1%. Tables in
   CPD + MA changes in 8% at 1 kcal/mol (298 K) and in 7% at 0.5 and 26.5%
   at 1 (493 K). UMA's barrier MAE: 0.25-0.43 small systems, 1.45 cpd_ma.
 - Rankers on the 30 twins: the free-energy filter matches the kinetic
-  main product in 4 of 28 cases; the three barrier-aware rankers in 27-28
-  of 30.
+  main product in 3 of 28 cases; the three barrier-aware rankers in 29 of
+  30.
 
 ### 4.7 Known steps against DLPNO-CCSD(T)
 

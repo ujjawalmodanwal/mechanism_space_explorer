@@ -225,10 +225,10 @@ def swap_rows(
     :return: One row per swap case.
     :rtype: list[dict[str, Any]]
     """
-    own = {(b.state_a, b.state_b): b for b in engine_inputs.barriers}
+    own = {b.reaction_id: b for b in engine_inputs.barriers}
     swapped = [
-        replace(b, dg_act_ev=own[(b.state_a, b.state_b)].dg_act_ev)
-        if (b.state_a, b.state_b) in own
+        replace(b, dg_act_ev=own[b.reaction_id].dg_act_ev)
+        if b.reaction_id in own
         else b
         for b in twin_inputs.barriers
     ]

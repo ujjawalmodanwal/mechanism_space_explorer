@@ -1,26 +1,28 @@
 network,temperature_k,state,yield
 xtb,1000.0,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,1.0
 xtb,1000.0,unreacted,0.0
-aimnet,1000.0,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,0.2613
-aimnet,1000.0,unreacted,0.7387
+aimnet,1000.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,0.2843
+aimnet,1000.0,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,0.2181
+aimnet,1000.0,unreacted,0.4977
 uma,1000.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,0.9256
 uma,1000.0,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,0.0744
 uma,1000.0,unreacted,0.0
-mace,1000.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,0.3945
-mace,1000.0,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,0.1805
-mace,1000.0,unreacted,0.425
+mace,1000.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,0.9008
+mace,1000.0,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,0.0992
+mace,1000.0,unreacted,0.0
 ani1xnr,1000.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,0.9994
 ani1xnr,1000.0,unreacted,0.0
 dft_xtb,1000.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,0.8955
 dft_xtb,1000.0,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,0.1045
 dft_xtb,1000.0,unreacted,0.0
-dft_aimnet,1000.0,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,0.683
-dft_aimnet,1000.0,unreacted,0.317
+dft_aimnet,1000.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,0.8646
+dft_aimnet,1000.0,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,0.1352
+dft_aimnet,1000.0,unreacted,0.0002
 dft_uma,1000.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,0.9017
 dft_uma,1000.0,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,0.0983
 dft_uma,1000.0,unreacted,0.0
-dft_mace,1000.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,0.3541
-dft_mace,1000.0,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,0.1901
-dft_mace,1000.0,unreacted,0.4558
+dft_mace,1000.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,0.8721
+dft_mace,1000.0,CO2-9d2ea55c + H2-212475fb + H2O-2ebfe80f,0.1279
+dft_mace,1000.0,unreacted,0.0
 dft_ani1xnr,1000.0,CO-72c368ed + H2O-2ebfe80f + H2O-2ebfe80f,0.9936
 dft_ani1xnr,1000.0,unreacted,0.0
