@@ -1461,3 +1461,111 @@ display skips 7 pt); the abstract shortened from 220 to 206 words; repeated
 wording cut in Sections 3.4, 4.6, 4.7, 5 and 6. The conclusions no longer
 repeat the gap examples of Section 4.7, and DFT's largest deviation from
 coupled cluster, 3.2 kcal/mol, now appears in Section 4.3 only.
+
+### 7.32 Review of 2026-12-09: claims, figures, a GFN2-xTB baseline, gap errors
+
+Claims. "Within 0.1 kcal/mol" (abstract, conclusions) now says "on average"
+(mean 0.07 and 0.04, largest 0.41 and 0.25, Table 6). The reference-limit
+sentence now uses the shared-reaction errors, UMA 0.17 and MACE 0.34,
+against DFT's 1.3 from DLPNO-CCSD(T). To two decimals the mean deviations
+from coupled cluster are DFT 1.35 (8 steps), UMA 1.28 (7), MACE 1.31 (8),
+so the text says "as accurate as DFT", not "exactly". The flip formula is
+written Phi(-Delta/(sqrt(2) sigma)) with sigma defined in the abstract;
+"four of six system-temperature cases"; the missing full stop in the
+conclusions is back.
+
+Cost estimate (`scripts/checks/dft_cost_estimate.py`,
+data/benchmark/dft_cost_estimate.csv). The "about five weeks" in the paper
+had no written source. Rebuilt: force calls of each engine's reaction
+refinement times one ORCA EnGrad on 4 cores (orca_benchmark.csv: 7.37,
+16.03, 11.15 and 272.94 s for hcooh, hcooh_h2o, hcho_nh3, cpd_ma). UMA:
+39,065, 111,455, 91,296 and 240,016 calls, so 3.3, 20.7 and 11.8 days for
+the small systems (35.8 days in all) and 758 days for cpd_ma. Small
+systems with the other engines' calls: xTB 24.0, MACE 36.0, AIMNet2 41.7,
+ANI-1xnr 32.5 days. The paper had said five weeks "for the four systems";
+the estimate holds for the three small ones only, and cpd_ma would take
+about two years. Molecule relaxations and DFT frequencies are not counted.
+Paper (introduction), Supporting Information S2 and REPORT.md corrected.
+
+DFT saddle searches against a GFN2-xTB start (`scripts/checks/
+dft_saddle_starts.py`; dft_saddle_stages.csv, dft_saddle_paired.csv,
+dft_saddle_single_start.csv). Stages over all 72 starts: endpoint
+relaxations 1,966 (29%), Sella 1,041 (15%), frequencies 845 (12%), end
+checks 2,965 (43%), 6,817 in all. Starts ran in the order UMA, MACE,
+AIMNet2, xTB, ANI-1xnr, and the first start of a reaction paid for the
+shared stages, so per-engine stage sums (UMA 2,776 runs, xTB 292) reflect
+the order, not the engine; the new figure shows the stages for all starts
+together. xTB starts are the usual xTB-then-DFT route. Paired on the
+reactions both started, Sella runs: UMA 119 against 200 (13 reactions;
+fewer in 11, as many in 2, more in none), MACE 128 against 200 (13;
+12/1/0), AIMNet2 228 against 228 (14; 7/1/6), ANI-1xnr 159 against 158
+(9; 3/1/5). xTB's two long searches: hcooh R002 (35) and hcooh_h2o R003
+(32). A whole refinement of the 13 reactions costs 2,689 runs from UMA's
+starts and 2,770 from xTB's, which reached the same saddles: 2.9% saved.
+Median DFT force on the start (eV/A): xTB 1.69, UMA 0.16, MACE 0.21,
+AIMNet2 1.32, ANI-1xnr 2.36; median RMSD from the start to the DFT saddle:
+0.064, 0.007, 0.011, 0.145, 0.135 A.
+
+Gap errors (`scripts/checks/gap_errors.py`, data/benchmark/gap_errors.csv):
+an engine's own barrier gap minus that of its twin, which equals the
+difference of its two electronic barrier errors (the same at both
+temperatures up to rounding). UMA: hcooh +0.60, hcooh_h2o +0.61, cpd_ma
+-0.02 (endo +0.68, exo +0.66). MACE +0.57, +0.57, -0.69. xTB -14.04,
+-14.05, +0.39 (its Diels-Alder errors, -12.46 and -12.07, cancel). AIMNet2
+-3.13, -3.16, -1.37. ANI-1xnr -2.96, +4.92, no Diels-Alder pair. UMA's
+values are a new column of the noise table: the independent-error rule
+over-states its Diels-Alder risk.
+
+Rankers. R0 counts 28 networks, not 30, because it ranks only products
+with a reaction free energy at or below dg_threshold_ev = 0
+(configs/search.yaml); the two dft_ani1xnr cpd_ma networks, without a
+Diels-Alder step, have none. The paper now says so.
+
+F19 and Figure 2. Figure 2 is drawn from the freeze totals (events, the
+two rejection counts, kept = events minus rejections), which F19 did not
+touch; the per-reaction n_events that F19 corrected are not drawn. Redrawn
+with the current code, it shows the same numbers (652, 184, 173 and 111
+events; 4, 10, 13 and 38 reactions), so the caption's note on F19 is gone.
+
+Figures (scripts/report/report_figures.py). Figures 2 and 3: lines and
+dots in place of two mirror-image hatches; Figure 3 ticks in whole
+numbers. Figure 4: the drawn networks replaced by a grid, one row per step
+(17) and one column per engine, steps from the reactant state above a
+line and later steps below; the six detached radical steps (hcooh_h2o
+R005, R007, R009; hcho_nh3 R001, R010, R011) moved to SI Table S2. Figure
+5: markers spread in a beeswarm, with each engine's MAE: barriers xTB
+11.2, UMA 0.7, MACE 1.3, AIMNet2 6.7, ANI-1xnr 16.4; reaction energies
+16.6, 0.1, 0.3, 2.5, 19.5 kcal/mol. Figure 6: thicker literature bars in
+their own lane, "ANI-1xnr: no saddle point" inside both Diels-Alder rows.
+Figure 8: the HCHO + NH3 panels removed (every network leaves at least
+99.9% unreacted at 298 and 600 K except xTB's at 600 K, 99.7%
+aminomethanol; now said in the caption) and a gap inside each pair. New
+Figure 9: (a) the stages of the DFT searches and the Sella runs per start;
+(b) flip probability against sigma, Equation 10 for gaps of 4.4 and 2.0
+kcal/mol with the simulated shares and 95% Wilson intervals (200 draws
+minus unsolved ones).
+
+Text. One term, "rescored copy", in the paper and the Supporting
+Information (code, REPORT.md and this log keep "twin"). Sections 4.4 and
+4.6 now give one number per claim; the rest sits in Table 6 (the DFT
+saddle table, back in the main text, with three new rows) and SI Table S5
+(new row: largest DFT point above the saddle point on each engine's IRC
+paths, xTB 2.86, UMA 0.45, MACE 0.09, AIMNet2 15.24, ANI-1xnr 10.19).
+Section 4.1 had said that three steps "from the reactant state" survived
+in every model in HCHO + NH3; aminomethanol's dehydration starts from
+aminomethanol, so it now says three steps. The limitation on radicals
+states the bound in words. References completed: AIMNet2-rxn (Sci. Adv.
+12, eaea1557, 2026, eight authors), Bovolenta et al. (Phys. Chem. Chem.
+Phys. 26, 18692, 2024), Feldmann et al. (J. Chem. Phys. 123, 034304,
+2005), Wolf, Turney and Schaefer (Phys. Chem. Chem. Phys. 22, 25638,
+2020), and volume and pages for AIMNet2 (Chem. Sci. 16, 10228) and
+ANI-1xnr (Nat. Chem. 16, 727).
+
+Layout. main.pdf 15 pages with references, supporting.pdf 5; abstract 206
+words. Numbering: the DFT saddle table is Table 6 and the noise table
+Table 7. In the SI the old S5 (DFT saddles) is gone, so the event
+criterion is S5 and data and code S7; tables: S1 cost, S2 radical steps,
+S3 coupled cluster, S4 event criterion, S5 numbers. Float pages must be
+90% full; the repository URL may break (xurl; it had overflowed by
+17.5 pt); \footnotesize now precedes thebibliography, which removed a
+13.5 pt overfull last page.

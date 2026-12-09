@@ -14,6 +14,7 @@ three hues cannot be told apart when markers share a row.
 
 import csv
 import json
+import math
 import re
 from collections import Counter
 from collections.abc import Callable, Sequence
@@ -27,9 +28,8 @@ import networkx as nx
 import numpy as np
 from matplotlib.legend_handler import HandlerTuple
 from matplotlib.lines import Line2D
-from matplotlib.patches import Circle, FancyArrowPatch, Patch, Rectangle
-from matplotlib.path import Path as CurvePath
-from matplotlib.ticker import ScalarFormatter
+from matplotlib.patches import Patch
+from matplotlib.ticker import MaxNLocator, ScalarFormatter
 
 OUT = Path("reports/present_study")
 FIGURES = OUT / "figures"
@@ -53,15 +53,13 @@ ENGINES = (
     ("aimnet", "AIMNet2-NSE", AQUA, "D"),
     ("ani1xnr", "ANI-1xnr", AQUA, "v"),
 )
+LINES = {"color": WASH, "hatch": "//////"}
+DOTS = {"color": WASH, "hatch": "...."}
 OUTCOMES = (
     ("confirmed", "confirmed saddle point", {"color": "#3a3a37"}),
     ("barrierless", "barrierless", {"color": "#9a9893"}),
-    (
-        "elsewhere",
-        "saddle connects other minima",
-        {"color": WASH, "hatch": "//////"},
-    ),
-    ("failed", "search failed", {"color": WASH, "hatch": "\\\\\\\\\\\\"}),
+    ("elsewhere", "saddle connects other minima", LINES),
+    ("failed", "search failed", DOTS),
     ("radical", "open-shell step: out of scope", {"color": "#ffffff"}),
 )
 FAMILY_COLOURS = (BLUE, ORANGE, AQUA)
@@ -147,6 +145,7 @@ LITERATURE_RANGES = {
     ("hcho_nh3", "R004"): (31.4, 34.0),
     ("hcho_nh3", "R013"): (55.0, 55.9),
 }
+LITERATURE_WIDTH = 4.5
 NETWORK_SYSTEMS = (
     ("hcooh_h2o", "(a) HCOOH + H$_2$O"),
     ("hcho_nh3", "(b) HCHO + NH$_3$"),
@@ -175,7 +174,21 @@ SPECIES_LABELS = {
     "CHO-5e7af12d": "HCO\u2022",
     "H2N-7076b15f": "NH$_2$\u2022",
 }
-COLUMN_DX, ROW_DY, NODE_R = 1.7, 0.62, 0.075
+GRID_LABEL_X = -4.8
+SWARM_LANES = (0, 1, -1, 2, -2, 3, -3, 4, -4)
+SWARM_GAP, SWARM_PITCH, STRIP_GAP = 0.1, 0.1, 2.0
+CONTESTS = (
+    ("hcooh", "1000.0", "HCOOH, 1000 K", "o", INK),
+    ("hcooh_h2o", "1000.0", "HCOOH + H$_2$O, 1000 K", "s", INK),
+    ("cpd_ma", "298.15", "CPD + MA, 298 K", "D", INK2),
+    ("cpd_ma", "493.15", "CPD + MA, 493 K", "D", INK2),
+)
+STAGES = (
+    ("calls_endpoints", "endpoint relaxations", {"color": "#9a9893"}),
+    ("calls_saddle", "search", {"color": "#3a3a37"}),
+    ("calls_frequency", "frequencies", {"color": "#c9c7c0"}),
+    ("calls_confirm", "end checks", {"color": WASH}),
+)
 
 
 def apply_style() -> None:
@@ -500,16 +513,8 @@ def figure_discovery() -> None:
     fig, ax = plt.subplots(figsize=(WIDTH_IN, 2.9), layout="constrained")
     parts = (
         ("kept", "retained as a reaction", {"color": "#3a3a37"}),
-        (
-            "radicals",
-            "rejected: two or more radicals",
-            {"color": WASH, "hatch": "//////"},
-        ),
-        (
-            "changed",
-            "rejected: altered on relaxation",
-            {"color": WASH, "hatch": "\\\\\\\\\\\\"},
-        ),
+        ("radicals", "rejected: two or more radicals", LINES),
+        ("changed", "rejected: altered on relaxation", DOTS),
     )
     for row, (system, _) in enumerate(SYSTEMS):
         stats, left = freeze_stats(system), 0
@@ -579,6 +584,7 @@ def figure_outcomes() -> None:
             f"{label} ({total} reactions)", fontsize=10, loc="left", color=INK
         )
         ax.set_xlim(0, total * 1.13)
+        ax.xaxis.set_major_locator(MaxNLocator(6, steps=[1, 2, 5, 10]))
         tidy_axes(ax)
     for ax in axes[1]:
         ax.set_xlabel("Frozen reactions")
@@ -752,6 +758,75 @@ def paired_handles() -> list[tuple[Line2D, Line2D]]:
     ]
 
 
+def engine_errors(
+    tables: dict[str, dict[tuple[str, str], dict]], engine: str, column: str
+) -> list[float]:
+    """
+    Every model-minus-DFT value of one engine, over all four systems.
+
+    :param tables: Preloaded DFT comparison tables keyed by system name.
+    :type tables: dict[str, dict[tuple[str, str], dict]]
+    :param engine: Engine name.
+    :type engine: str
+    :param column: Error column of dft_compare.csv.
+    :type column: str
+    :return: The values, unsorted.
+    :rtype: list[float]
+    """
+    return [
+        val
+        for system, _ in SYSTEMS
+        for (row_engine, _), record in tables[system].items()
+        if row_engine == engine
+        and (val := optional_float(record, column)) is not None
+    ]
+
+
+def symlog_position(value: float) -> float:
+    """
+    Position of a value on the symmetric-log axis of the error figure.
+
+    Matches matplotlib's symlog scale with a linear range of +-1: linear
+    inside it, one unit per decade beyond.
+
+    :param value: Value in kcal/mol.
+    :type value: float
+    :return: Position in axis units.
+    :rtype: float
+    """
+    if abs(value) <= 1:
+        return value / 0.9
+    return math.copysign(1 / 0.9 + math.log10(abs(value)), value)
+
+
+def swarm_lanes(
+    positions: Sequence[float], gap: float = SWARM_GAP
+) -> list[int]:
+    """
+    Give each point a lane so that points closer than gap never share one.
+
+    Lanes are tried in the order of SWARM_LANES; a point that finds none
+    free takes the lane with the fewest close neighbours.
+
+    :param positions: Positions in axis units, in ascending order.
+    :type positions: Sequence[float]
+    :param gap: Smallest distance between two points of one lane.
+    :type gap: float
+    :return: One lane per point.
+    :rtype: list[int]
+    """
+    lanes: list[int] = []
+    for index, pos in enumerate(positions):
+        near = Counter(
+            lane
+            for lane, other in zip(lanes, positions[:index], strict=True)
+            if pos - other < gap
+        )
+        free = [lane for lane in SWARM_LANES if not near[lane]]
+        lanes.append(free[0] if free else min(SWARM_LANES, key=near.get))
+    return lanes
+
+
 def draw_error_panel(
     ax: plt.Axes,
     tables: dict[str, dict[tuple[str, str], dict]],
@@ -775,36 +850,29 @@ def draw_error_panel(
     ax.axvspan(-1, 1, color=WASH, zorder=0)
     ax.axvline(0, color=INK2, linewidth=0.8, zorder=1)
     for row, (engine, _, color, marker) in enumerate(ENGINES):
-        raw = [
-            val
-            for system, _ in SYSTEMS
-            for (row_engine, _), record in tables[system].items()
-            if row_engine == engine
-            and (val := optional_float(record, column)) is not None
-        ]
-        values = sorted(raw)
-        if values:
-            ys = [row + ((idx % 5) - 2) * 0.09 for idx in range(len(values))]
-            ax.plot(
-                values,
-                ys,
-                linestyle="none",
-                marker=marker,
-                color=color,
-                markersize=6,
-                markeredgecolor="white",
-                markeredgewidth=0.5,
-                zorder=3,
-            )
+        values = sorted(engine_errors(tables, engine, column))
+        lanes = swarm_lanes([symlog_position(v) for v in values])
+        ax.plot(
+            values,
+            [row + SWARM_PITCH * lane for lane in lanes],
+            linestyle="none",
+            marker=marker,
+            color=color,
+            markersize=4.6,
+            markeredgecolor="white",
+            markeredgewidth=0.4,
+            zorder=3,
+        )
         ax.text(
             1.01,
             row,
-            f"n = {len(values)}",
+            f"n = {len(values)}\nMAE {np.mean(np.abs(values)):.1f}",
             transform=ax.get_yaxis_transform(),
             ha="left",
             va="center",
             color=MUTED,
-            fontsize=8,
+            fontsize=7.5,
+            linespacing=1.3,
         )
     row_labels(ax, [name for _, name, _, _ in ENGINES])
     ticks = [-30, -3, -1, 0, 1, 3, 30]
@@ -828,7 +896,7 @@ def figure_dft_errors() -> None:
     fig, (top, bottom) = plt.subplots(
         2,
         1,
-        figsize=(WIDTH_IN, 5.4),
+        figsize=(WIDTH_IN, 4.9),
         layout="constrained",
     )
     draw_error_panel(top, tables, "barrier_error", "(a) Barriers")
@@ -854,9 +922,9 @@ def draw_literature(ax: plt.Axes, key: tuple[str, str], row: int) -> None:
         low, high = LITERATURE_RANGES[key]
         ax.plot(
             [low, high],
-            [row + 0.4, row + 0.4],
+            [row + 0.455, row + 0.455],
             color=INK,
-            linewidth=2.2,
+            linewidth=LITERATURE_WIDTH,
             zorder=4,
             solid_capstyle="butt",
         )
@@ -869,7 +937,7 @@ def figure_barriers() -> None:
     :return: None.
     :rtype: None
     """
-    fig, ax = plt.subplots(figsize=(WIDTH_IN, 5.8), layout="constrained")
+    fig, ax = plt.subplots(figsize=(WIDTH_IN, 4.9), layout="constrained")
     labels = []
     for row, (system, rid, temp, label, _, t_label, _) in enumerate(BARRIERS):
         values = [
@@ -883,27 +951,24 @@ def figure_barriers() -> None:
         plot_engine_points(ax, row, values, dft=dft_values)
         draw_literature(ax, (system, rid), row)
         labels.append(f"{label}, {t_label} K")
-        if (system, rid) == ("cpd_ma", "R038"):
+        if values[-1] is None:
             ax.text(
                 123,
-                row + 0.5,
-                "ANI-1xnr: no saddle",
+                row + dodge(len(ENGINES) - 1),
+                "ANI-1xnr: no saddle point",
                 ha="right",
                 va="center",
                 color=MUTED,
-                fontsize=8.5,
+                fontsize=8,
                 style="italic",
-                bbox={
-                    "facecolor": "white",
-                    "edgecolor": "none",
-                    "pad": 1.0,
-                },
             )
     row_labels(ax, labels)
     ax.set_xlim(0, 125)
     ax.set_xlabel("Forward free-energy barrier (kcal/mol)")
     tidy_axes(ax)
-    literature = Line2D([], [], color=INK, linewidth=2.2, solid_capstyle="butt")
+    literature = Line2D(
+        [], [], color=INK, linewidth=LITERATURE_WIDTH, solid_capstyle="butt"
+    )
     fig.legend(
         handles=[*paired_handles(), literature],
         labels=[
@@ -1272,388 +1337,200 @@ def state_label(state: Sequence[str]) -> str:
     return " + ".join(parts)
 
 
-def order_column(graph: nx.Graph, nodes: Sequence[tuple]) -> list[tuple]:
+def step_states(candidate: dict) -> tuple[tuple, tuple]:
     """
-    Order one column so that steps inside it join neighbouring nodes.
+    The two whole-box states that one frozen step joins.
 
-    :param graph: Undirected state graph.
-    :type graph: nx.Graph
-    :param nodes: Nodes of the column.
-    :type nodes: Sequence[tuple]
-    :return: Nodes from top to bottom.
-    :rtype: list[tuple]
+    :param candidate: Frozen reaction.
+    :type candidate: dict
+    :return: State before and state after the step.
+    :rtype: tuple[tuple, tuple]
     """
-    sub = graph.subgraph(nodes)
-    parts = sorted(
-        nx.connected_components(sub), key=lambda c: (-len(c), min(c))
+    return tuple(candidate["state_a"]), tuple(candidate["state_b"])
+
+
+def network_steps(system: str) -> tuple[list[dict], list[dict], list[dict]]:
+    """
+    Sort one system's frozen steps by where they sit in its network.
+
+    :param system: System name.
+    :type system: str
+    :return: Steps from the reactant state, later steps between states the
+        reactant state can reach, and detached steps, each in frozen order.
+    :rtype: tuple[list[dict], list[dict], list[dict]]
+    """
+    start, candidates = candidate_list(system)
+    graph = nx.Graph([step_states(c) for c in candidates])
+    main = nx.node_connected_component(graph, start)
+    first = [c for c in candidates if start in step_states(c)]
+    later = [
+        c
+        for c in candidates
+        if start not in step_states(c) and step_states(c)[0] in main
+    ]
+    detached = [c for c in candidates if step_states(c)[0] not in main]
+    return first, later, detached
+
+
+def step_label(candidate: dict) -> str:
+    """
+    Equation of one step's reacting molecules, e.g. "HCOOH → CO + H$_2$O".
+
+    :param candidate: Frozen reaction.
+    :type candidate: dict
+    :return: Label, with "(assisted)" when a molecule is regenerated.
+    :rtype: str
+    """
+    label = (
+        f"{state_label(candidate['reactant_keys'])} → "
+        f"{state_label(candidate['product_keys'])}"
     )
-    ordered: list[tuple] = []
-    for part in parts:
-        start = (
-            min(n for n in part if sub.degree(n) <= 1)
-            if len(part) > 1
-            else next(iter(part))
+    if set(candidate["reactant_keys"]) & set(candidate["product_keys"]):
+        label += " (assisted)"
+    return label
+
+
+def kept_flags(system: str, candidate: dict) -> list[bool]:
+    """
+    Whether each engine kept one step, in ENGINES order.
+
+    :param system: System name.
+    :type system: str
+    :param candidate: Frozen reaction.
+    :type candidate: dict
+    :return: One flag per engine.
+    :rtype: list[bool]
+    """
+    return [
+        candidate["reaction_id"] in kept_reactions(system, engine)
+        for engine, *_ in ENGINES
+    ]
+
+
+def draw_kept_row(ax: plt.Axes, y: float, flags: Sequence[bool]) -> None:
+    """
+    Draw one square per engine on a grid row, filled when it kept the step.
+
+    :param ax: Target axes.
+    :type ax: plt.Axes
+    :param y: Row position.
+    :type y: float
+    :param flags: One flag per engine.
+    :type flags: Sequence[bool]
+    :return: None.
+    :rtype: None
+    """
+    for col, ((_, _, color, _), flag) in enumerate(
+        zip(ENGINES, flags, strict=True)
+    ):
+        ax.plot(
+            col,
+            y,
+            linestyle="none",
+            marker="s",
+            markersize=8.5,
+            markerfacecolor=color if flag else "white",
+            markeredgecolor=color if flag else AXIS,
+            markeredgewidth=0.7,
         )
-        ordered += list(nx.dfs_preorder_nodes(sub.subgraph(part), start))
-    return ordered
 
 
-def place_component(
-    digraph: nx.DiGraph, nodes: set, top: float, layout: dict
+def draw_system_grid(
+    ax: plt.Axes, system: str, title: str, top: float
 ) -> float:
     """
-    Lay one detached component left to right, below the main one.
-
-    Sources get their label on the left, the last level on the right and
-    any middle level above, so neighbouring labels never meet.
-
-    :param digraph: Directed state graph.
-    :type digraph: nx.DiGraph
-    :param nodes: Nodes of the component.
-    :type nodes: set
-    :param top: Highest y the component may use.
-    :type top: float
-    :param layout: Node to (x, y, label side), filled in place.
-    :type layout: dict
-    :return: Lowest y used.
-    :rtype: float
-    """
-    levels = list(nx.topological_generations(digraph.subgraph(nodes)))
-    rows = max(len(level) for level in levels)
-    for depth, level in enumerate(levels):
-        side = (
-            "left"
-            if depth == 0
-            else "right"
-            if depth == len(levels) - 1
-            else "above"
-        )
-        for index, node in enumerate(sorted(level)):
-            offset = (rows - len(level)) / 2 + index
-            layout[node] = (depth * COLUMN_DX, top - offset * 0.42, side)
-    return top - (rows - 1) * 0.42
-
-
-def network_layout(start: tuple, candidates: Sequence[dict]) -> dict:
-    """
-    Place the start on the left, its products in a column, and detached
-    radical chains in rows below.
-
-    :param start: Start state.
-    :type start: tuple
-    :param candidates: Frozen reactions.
-    :type candidates: Sequence[dict]
-    :return: Node to (x, y, label side).
-    :rtype: dict
-    """
-    digraph = nx.DiGraph()
-    for c in candidates:
-        digraph.add_edge(tuple(c["state_a"]), tuple(c["state_b"]))
-    graph = digraph.to_undirected()
-    main = nx.node_connected_component(graph, start)
-    depth = nx.single_source_shortest_path_length(graph.subgraph(main), start)
-    layout = {start: (0.0, 0.0, "left")}
-    for level in sorted(set(depth.values()) - {0}):
-        column = order_column(graph, [n for n in main if depth[n] == level])
-        for index, node in enumerate(column):
-            layout[node] = (
-                level * COLUMN_DX,
-                ((len(column) - 1) / 2 - index) * ROW_DY,
-                "right",
-            )
-    top = min(y for _, y, _ in layout.values()) - 0.95
-    others = [c for c in nx.connected_components(graph) if start not in c]
-    for part in sorted(others, key=min):
-        top = place_component(digraph, part, top, layout) - 0.75
-    return layout
-
-
-def edge_curve(
-    p0: np.ndarray, p2: np.ndarray, offset: float, bend: float
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """
-    Control points of a trimmed quadratic curve between two nodes.
-
-    :param p0: Start node centre.
-    :type p0: np.ndarray
-    :param p2: End node centre.
-    :type p2: np.ndarray
-    :param offset: Sideways shift for parallel steps.
-    :type offset: float
-    :param bend: Sideways bulge as a share of the length.
-    :type bend: float
-    :return: Start, control and end points.
-    :rtype: tuple[np.ndarray, np.ndarray, np.ndarray]
-    """
-    d = p2 - p0
-    normal = np.array([-d[1], d[0]]) / np.linalg.norm(d)
-    a, b = p0 + normal * offset, p2 + normal * offset
-    ctrl = (a + b) / 2 + normal * bend * np.linalg.norm(d)
-    a = a + (ctrl - a) / np.linalg.norm(ctrl - a) * NODE_R * 1.6
-    b = b + (ctrl - b) / np.linalg.norm(ctrl - b) * NODE_R * 1.6
-    return a, ctrl, b
-
-
-def draw_badges(ax: plt.Axes, centre: np.ndarray, kept: Sequence[bool]) -> None:
-    """
-    Draw one small square per engine on a step: filled when kept.
-
-    :param ax: Target axes.
-    :type ax: plt.Axes
-    :param centre: Where the row of squares sits.
-    :type centre: np.ndarray
-    :param kept: One flag per engine, in ENGINES order.
-    :type kept: Sequence[bool]
-    :return: None.
-    :rtype: None
-    """
-    side, pitch = 0.075, 0.095
-    width = pitch * (len(ENGINES) - 1) + side
-    ax.add_patch(
-        Rectangle(
-            centre - np.array([width / 2 + 0.02, side / 2 + 0.02]),
-            width + 0.04,
-            side + 0.04,
-            facecolor="white",
-            edgecolor="none",
-            zorder=3.5,
-        )
-    )
-    for index, ((_, _, color, _), flag) in enumerate(
-        zip(ENGINES, kept, strict=True)
-    ):
-        corner = centre + np.array([(index - 2) * pitch - side / 2, -side / 2])
-        ax.add_patch(
-            Rectangle(
-                corner,
-                side,
-                side,
-                zorder=4,
-                linewidth=0.5,
-                facecolor=color if flag else "white",
-                edgecolor=color if flag else AXIS,
-            )
-        )
-
-
-def badge_spot(points: tuple, taken: list[np.ndarray]) -> np.ndarray:
-    """
-    Pick a point along a curve where a row of squares fits freely.
-
-    :param points: Start, control and end points of the curve.
-    :type points: tuple
-    :param taken: Centres of rows already drawn; the new one is added.
-    :type taken: list[np.ndarray]
-    :return: Centre for the new row.
-    :rtype: np.ndarray
-    """
-    a, ctrl, b = points
-    half_w, half_h = 0.3, 0.07
-    spot = None
-    for s in (0.5, 0.38, 0.62, 0.28, 0.72, 0.2, 0.8):
-        spot = (1 - s) ** 2 * a + 2 * (1 - s) * s * ctrl + s**2 * b
-        if all(
-            abs(spot[0] - c[0]) > 2 * half_w or abs(spot[1] - c[1]) > 2 * half_h
-            for c in taken
-        ):
-            break
-    taken.append(spot)
-    return spot
-
-
-def draw_step(
-    ax: plt.Axes,
-    points: tuple,
-    taken: list[np.ndarray],
-    helper: bool,
-    kept: Sequence[bool],
-) -> None:
-    """
-    Draw one step as an arrow with its row of engine squares.
-
-    :param ax: Target axes.
-    :type ax: plt.Axes
-    :param points: Start, control and end points of the curve.
-    :type points: tuple
-    :param taken: Centres of square rows already drawn in this panel.
-    :type taken: list[np.ndarray]
-    :param helper: Whether a helper molecule takes part (dashed line).
-    :type helper: bool
-    :param kept: One flag per engine.
-    :type kept: Sequence[bool]
-    :return: None.
-    :rtype: None
-    """
-    a, ctrl, b = points
-    path = CurvePath(
-        [a, ctrl, b], [CurvePath.MOVETO, CurvePath.CURVE3, CurvePath.CURVE3]
-    )
-    ax.add_patch(
-        FancyArrowPatch(
-            path=path,
-            arrowstyle="-|>,head_length=3.2,head_width=1.6",
-            color=INK2,
-            linewidth=0.7,
-            zorder=2,
-            linestyle=(0, (2.5, 1.5)) if helper else "-",
-        )
-    )
-    draw_badges(ax, badge_spot(points, taken), kept)
-
-
-def draw_node(ax: plt.Axes, node: tuple, place: tuple, is_start: bool) -> None:
-    """
-    Draw one state and its label on the side the layout chose.
-
-    :param ax: Target axes.
-    :type ax: plt.Axes
-    :param node: State.
-    :type node: tuple
-    :param place: (x, y, label side).
-    :type place: tuple
-    :param is_start: Whether this is the start state.
-    :type is_start: bool
-    :return: None.
-    :rtype: None
-    """
-    x, y, side = place
-    dark = "#3a3a37"
-    ax.add_patch(
-        Circle(
-            (x, y),
-            NODE_R,
-            zorder=5,
-            linewidth=0.8,
-            facecolor=dark if is_start else "white",
-            edgecolor=dark if is_start else INK2,
-        )
-    )
-    spot = {
-        "left": (x - 0.16, y, "right", "center"),
-        "right": (x + 0.16, y, "left", "center"),
-        "above": (x, y + 0.13, "center", "bottom"),
-    }[side]
-    ax.text(
-        spot[0],
-        spot[1],
-        state_label(node),
-        ha=spot[2],
-        va=spot[3],
-        fontsize=8.5 if is_start else 8,
-        fontweight="bold" if is_start else "normal",
-    )
-
-
-def draw_network(ax: plt.Axes, system: str, title: str) -> None:
-    """
-    Draw one system's frozen reactions with each engine's verdict.
+    Draw one system's heading and one grid row per network step.
 
     :param ax: Target axes.
     :type ax: plt.Axes
     :param system: System name.
     :type system: str
-    :param title: Panel title.
+    :param title: Panel heading.
     :type title: str
-    :return: None.
-    :rtype: None
+    :param top: Row of the heading.
+    :type top: float
+    :return: Row of the next heading.
+    :rtype: float
     """
-    start, candidates = candidate_list(system)
-    layout = network_layout(start, candidates)
-    pos = {k: np.array(v[:2]) for k, v in layout.items()}
-    kept = {e: kept_reactions(system, e) for e, _, _, _ in ENGINES}
-    groups = Counter(
-        frozenset((tuple(c["state_a"]), tuple(c["state_b"])))
-        for c in candidates
-    )
-    seen: Counter = Counter()
-    taken: list[np.ndarray] = []
-    for c in candidates:
-        a, b = tuple(c["state_a"]), tuple(c["state_b"])
-        pair, index = frozenset((a, b)), seen[frozenset((a, b))]
-        seen[pair] += 1
-        offset = (index - (groups[pair] - 1) / 2) * 0.17
-        bend = 0.0
-        if abs(pos[a][0] - pos[b][0]) < 1e-6 and a != start:
-            bend = 0.5 if (pos[b] - pos[a])[1] > 0 else -0.5
-        draw_step(
-            ax,
-            edge_curve(pos[a], pos[b], offset, bend),
-            taken,
-            bool(set(c["reactant_keys"]) & set(c["product_keys"])),
-            [c["reaction_id"] in kept[e] for e, _, _, _ in ENGINES],
+    first, later, _ = network_steps(system)
+    ax.text(GRID_LABEL_X, top, title, va="center", fontsize=10)
+    for index, step in enumerate(first + later):
+        y = top + 1 + index
+        ax.text(GRID_LABEL_X, y, step_label(step), va="center", fontsize=8.5)
+        draw_kept_row(ax, y, kept_flags(system, step))
+    if later:
+        edge = top + len(first) + 0.5
+        ax.plot(
+            [GRID_LABEL_X, len(ENGINES) - 0.5],
+            [edge, edge],
+            color=AXIS,
+            linewidth=0.6,
         )
-    for node, place in layout.items():
-        draw_node(ax, node, place, node == start)
-    xs = [p[0] for p in pos.values()]
-    ys = [p[1] for p in pos.values()]
-    ax.set_xlim(min(xs) - 2.0, max(xs) + 2.0)
-    ax.set_ylim(min(ys) - 0.3, max(ys) + 0.35)
-    ax.set_aspect("equal")
-    ax.set_anchor("N")
-    ax.axis("off")
-    ax.set_title(title, loc="left", fontsize=10)
-
-
-def badge_key(position: int) -> tuple[Patch, ...]:
-    """
-    Legend key for one engine: the row of squares with only its own filled.
-
-    :param position: Engine position in ENGINES.
-    :type position: int
-    :return: One square per engine, as drawn on each step.
-    :rtype: tuple[Patch, ...]
-    """
-    return tuple(
-        Patch(
-            facecolor=color if index == position else "white",
-            edgecolor=color if index == position else AXIS,
-            linewidth=0.5,
-        )
-        for index, (_, _, color, _) in enumerate(ENGINES)
-    )
+    return top + len(first) + len(later) + 2
 
 
 def figure_networks() -> None:
     """
-    Figure: the frozen networks with each engine's verdict per step.
+    Figure: every step of two frozen networks with each engine's verdict.
 
     :return: None.
     :rtype: None
     """
-    fig, axes = plt.subplots(
-        2, 1, figsize=(WIDTH_IN, 7.6), layout="constrained"
+    rows = sum(
+        len(first) + len(later) + 2
+        for first, later, _ in (network_steps(s) for s, _ in NETWORK_SYSTEMS)
     )
-    for ax, (system, title) in zip(axes, NETWORK_SYSTEMS, strict=True):
-        draw_network(ax, system, title)
-    network_key(fig)
+    fig, ax = plt.subplots(figsize=(WIDTH_IN, 0.42 + 0.158 * rows))
+    top = 0.0
+    for system, title in NETWORK_SYSTEMS:
+        top = draw_system_grid(ax, system, title, top)
+    for col, (_, name, _, _) in enumerate(ENGINES):
+        header = name.replace("-", "-\n", 1)
+        ax.text(col, -0.7, header, ha="center", fontsize=8.5)
+    ax.set_xlim(GRID_LABEL_X - 0.05, len(ENGINES) - 0.45)
+    ax.set_ylim(top - 1.45, -2.1)
+    ax.axis("off")
+    fig.subplots_adjust(left=0.005, right=0.995, top=0.995, bottom=0.005)
     save(fig, "fig_networks")
 
 
-def network_key(fig: plt.Figure) -> None:
+def tex_label(text: str) -> str:
     """
-    Add the key of the network figure: one square row per engine, two lines.
+    Turn a figure label into LaTeX: arrows and radical dots as math.
 
-    :param fig: Figure that receives the key.
-    :type fig: plt.Figure
+    :param text: Label with "→" and "•".
+    :type text: str
+    :return: LaTeX text.
+    :rtype: str
+    """
+    text = text.replace("→", r"$\to$").replace("•", r"$^{\bullet}$")
+    return text.replace("$$", "")
+
+
+def write_radical_table() -> None:
+    """
+    Write the detached radical steps of the two network systems with each
+    engine's verdict, for the Supporting Information.
+
     :return: None.
     :rtype: None
     """
     lines = [
-        Line2D([], [], color=INK2, linewidth=0.8),
-        Line2D([], [], color=INK2, linewidth=0.8, linestyle=(0, (2.5, 1.5))),
+        r"\begin{tabular}{@{}l*{5}{c}@{}}",
+        r"\toprule",
+        " & ".join(["Step", *(name for _, name, _, _ in ENGINES)]) + r" \\",
     ]
-    fig.legend(
-        handles=[*(badge_key(index) for index in range(len(ENGINES))), *lines],
-        labels=[
-            *(f"{name} kept the step" for _, name, _, _ in ENGINES),
-            "elementary step",
-            "assisted step (a molecule is consumed and regenerated)",
-        ],
-        handler_map={tuple: HandlerTuple(ndivide=None, pad=0.15)},
-        ncol=2,
-        loc="outside upper left",
-        handlelength=4.2,
-        columnspacing=1.6,
+    for system, title in NETWORK_SYSTEMS:
+        heading = title.split(") ", 1)[1]
+        lines += [r"\midrule", rf"\multicolumn{{6}}{{@{{}}l}}{{{heading}}} \\"]
+        for step in network_steps(system)[2]:
+            marks = ["kept" if f else "--" for f in kept_flags(system, step)]
+            lines.append(
+                " & ".join([tex_label(step_label(step)), *marks]) + r" \\"
+            )
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    (GENERATED / "radical_table.tex").write_text(
+        "\n".join(lines) + "\n", encoding="utf-8"
     )
 
 
@@ -1741,10 +1618,39 @@ def write_number_table() -> None:
             for engine, _, _, _ in ENGINES
         ]
         lines.append(format_table_row(tex, t_label, values, literature))
-    lines += [r"\bottomrule", r"\end{tabular}"]
+    lines += [
+        r"\addlinespace",
+        r"\multicolumn{8}{l}{\emph{Highest DFT point on the model's IRC "
+        r"paths above its saddle point}}\\",
+        " & ".join(
+            ["Largest, all systems", "--", *map(irc_cell, ENGINES), "--"]
+        )
+        + r" \\",
+        r"\bottomrule",
+        r"\end{tabular}",
+    ]
     (GENERATED / "numbers_table.tex").write_text(
         "\n".join(lines) + "\n", encoding="utf-8"
     )
+
+
+def irc_cell(engine: tuple) -> str:
+    """
+    Largest DFT peak above the saddle point on one engine's IRC paths.
+
+    :param engine: Entry of ENGINES.
+    :type engine: tuple
+    :return: The peak in kcal/mol, two decimals, or ``--``.
+    :rtype: str
+    """
+    peaks = [
+        value
+        for system, _ in SYSTEMS
+        for (name, _), row in dft_rows(system).items()
+        if name == engine[0]
+        and (value := optional_float(row, "peak_above_saddle")) is not None
+    ]
+    return f"${max(peaks):.2f}$" if peaks else "--"
 
 
 def format_dft_cell(row: dict[str, str] | None) -> str:
@@ -1803,14 +1709,15 @@ def write_dft_table() -> None:
     )
 
 
-YIELD_PANELS = (
-    ("hcooh", "1000.0", "(a) HCOOH, 1000 K"),
-    ("hcooh_h2o", "1000.0", "(b) HCOOH + H$_2$O, 1000 K"),
-    ("hcho_nh3", "298.15", "(c) HCHO + NH$_3$, 298 K"),
-    ("hcho_nh3", "600.0", "(d) HCHO + NH$_3$, 600 K"),
-    ("cpd_ma", "298.15", "(e) CPD + MA, 298 K"),
-    ("cpd_ma", "493.15", "(f) CPD + MA, 493 K"),
+CASES = (
+    ("hcooh", "1000.0", "HCOOH, 1000 K"),
+    ("hcooh_h2o", "1000.0", "HCOOH + H$_2$O, 1000 K"),
+    ("hcho_nh3", "298.15", "HCHO + NH$_3$, 298 K"),
+    ("hcho_nh3", "600.0", "HCHO + NH$_3$, 600 K"),
+    ("cpd_ma", "298.15", "CPD + MA, 298 K"),
+    ("cpd_ma", "493.15", "CPD + MA, 493 K"),
 )
+YIELD_FIGURE = tuple(case for case in CASES if case[0] != "hcho_nh3")
 PRODUCT_STYLES = (
     {"color": "#3a3a37"},
     {"color": "#9a9893"},
@@ -1869,7 +1776,7 @@ def draw_yield_panel(
     ax: plt.Axes, system: str, temperature: str, title: str
 ) -> None:
     """
-    One panel of stacked yields: each model above its DFT twin.
+    One panel of stacked yields: each model above its rescored copy.
 
     :param ax: Target axes.
     :type ax: plt.Axes
@@ -1895,15 +1802,15 @@ def draw_yield_panel(
     ticks, labels = [], []
     for row, (engine, name, _, _) in enumerate(ENGINES):
         for offset, network, label in (
-            (-0.21, engine, name),
-            (0.21, f"dft_{engine}", "DFT-rescored"),
+            (-0.2, engine, name),
+            (0.2, f"dft_{engine}", "rescored copy"),
         ):
             left = 0.0
             for state in order:
                 share = yields.get(network, {}).get(state, 0.0)
                 if share > 0:
                     draw_segment(
-                        ax, row + offset, left, share, styles[state], 0.38
+                        ax, row + offset, left, share, styles[state], 0.32
                     )
                     left += share
             ticks.append(row + offset)
@@ -1933,19 +1840,21 @@ def draw_yield_panel(
 
 def figure_yields() -> None:
     """
-    Figure 7: yields after one hour, each model and its DFT twin.
+    Figure: yields after one hour, each model and its rescored copy.
 
     :return: None.
     :rtype: None
     """
     fig, axes = plt.subplots(
-        3, 2, figsize=(WIDTH_IN, 6.8), layout="constrained"
+        2, 2, figsize=(WIDTH_IN, 4.4), layout="constrained"
     )
-    for ax, (system, temp, title) in zip(axes.flat, YIELD_PANELS, strict=True):
-        draw_yield_panel(ax, system, temp, title)
+    for ax, letter, (system, temp, label) in zip(
+        axes.flat, "abcd", YIELD_FIGURE, strict=True
+    ):
+        draw_yield_panel(ax, system, temp, f"({letter}) {label}")
     for ax in axes[:, 1]:
         ax.tick_params(labelleft=False)
-    for ax in axes[2]:
+    for ax in axes[1]:
         ax.set_xlabel("Population after 1 h")
     save(fig, "fig_yields")
 
@@ -1991,7 +1900,7 @@ def write_network_table() -> None:
         [
             "System, $T$",
             *(name for _, name, _, _ in ENGINES),
-            "Main product, UMA (DFT-rescored)",
+            "Main product, UMA's rescored copy",
         ]
     )
     lines = [
@@ -2000,15 +1909,15 @@ def write_network_table() -> None:
         header + r" \\",
     ]
     blocks = (
-        ("energy", "Each model against its DFT-rescored network"),
-        ("arrows", "Each DFT-rescored network against that of UMA"),
+        ("energy", "Each model against its rescored copy"),
+        ("arrows", "Each rescored copy against UMA's"),
     )
     for kind, heading in blocks:
         lines += [
             r"\midrule",
             rf"\multicolumn{{7}}{{@{{}}l}}{{\emph{{{heading}}}}} \\",
         ]
-        for system, temp, title in YIELD_PANELS:
+        for system, temp, label in CASES:
             rows = {
                 (r["comparison"], r["network"].removeprefix("dft_")): r
                 for r in checks_rows(system, "network_agreement.csv")
@@ -2021,7 +1930,6 @@ def write_network_table() -> None:
                 for engine, _, _, _ in ENGINES
             ]
             uma = rows[("energy", NOISE_TWIN)]["reference_major_product"]
-            label = title.split(") ", 1)[1]
             lines.append(
                 " & ".join([label, *cells, product_label(uma)]) + r" \\"
             )
@@ -2047,8 +1955,9 @@ def formula_rows() -> dict[tuple[str, str], dict[str, dict[str, str]]]:
 
 def write_noise_table() -> None:
     """
-    Write how often noise on the UMA twin's barriers changes the product,
-    with the closed-form chance in brackets.
+    Write how often noise on the barriers of UMA's rescored copy changes
+    the product, with the closed-form chance in brackets and UMA's own
+    gap error (scripts/checks/gap_errors.py).
 
     :return: None.
     :rtype: None
@@ -2057,6 +1966,7 @@ def write_noise_table() -> None:
         [
             "System, $T$",
             r"$\Delta$",
+            "Gap error",
             *(
                 rf"$\sigma={lvl.rstrip('0').rstrip('.')}$"
                 for lvl in NOISE_LEVELS
@@ -2066,13 +1976,18 @@ def write_noise_table() -> None:
         ]
     )
     closed = formula_rows()
+    gap_error = {
+        (row["system"], row["temperature_k"]): float(row["gap_error_kcal"])
+        for row in read_csv_rows(Path("data/benchmark/gap_errors.csv"))
+        if row["engine"] == NOISE_TWIN
+    }
     lines = [
-        r"\begin{tabular}{@{}lrrrrrrr@{}}",
+        r"\begin{tabular}{@{}lrrrrrrrr@{}}",
         r"\toprule",
         header + r" \\",
         r"\midrule",
     ]
-    for system, temp, title in YIELD_PANELS:
+    for system, temp, label in CASES:
         rows = {
             r["sigma_kcal"]: r
             for r in checks_rows(system, "network_noise.csv")
@@ -2092,9 +2007,11 @@ def write_noise_table() -> None:
         gap = f"{float(first['gap_kcal']):.2f}" if first else "--"
         limit = f"{float(first['sigma_max_5pct_kcal']):.2f}" if first else "--"
         unsolved = sum(int(r["unsolved"]) for r in rows.values())
-        label = title.split(") ", 1)[1]
+        error = gap_error.get((system, temp))
+        error_cell = "--" if error is None else f"${error:+.2f}$"
         lines.append(
-            " & ".join([label, gap, *cells, limit, str(unsolved)]) + r" \\"
+            " & ".join([label, gap, error_cell, *cells, limit, str(unsolved)])
+            + r" \\"
         )
     lines += [r"\bottomrule", r"\end{tabular}"]
     (GENERATED / "noise_table.tex").write_text(
@@ -2234,6 +2151,34 @@ def saddle_search_cells(seeds: list[dict[str, str]], engine: str) -> list[str]:
     ]
 
 
+def start_cells(
+    stage: dict[str, str], pair: dict[str, str] | None
+) -> list[str]:
+    """
+    Table cells on how close one model's starts were to the DFT saddle
+    points (scripts/checks/dft_saddle_starts.py).
+
+    :param stage: Row of dft_saddle_stages.csv for the model.
+    :type stage: dict[str, str]
+    :param pair: Row of dft_saddle_paired.csv, None for GFN2-xTB itself.
+    :type pair: dict[str, str] or None
+    :return: Median DFT force on the start, median RMSD to the DFT saddle
+        point, and the Sella gradients on the reactions also started from
+        GFN2-xTB, with GFN2-xTB's in brackets.
+    :rtype: list[str]
+    """
+    shared = (
+        "--"
+        if pair is None
+        else f"{pair['calls_saddle_engine']} ({pair['calls_saddle_xtb']})"
+    )
+    return [
+        f"{float(stage['median_seed_dft_fmax_ev_a']):.2f}",
+        f"{float(stage['median_rmsd_from_seed_ang']):.3f}",
+        shared,
+    ]
+
+
 def write_dft_saddle_table() -> None:
     """
     Write the summary of the DFT saddle searches per starting model
@@ -2245,7 +2190,7 @@ def write_dft_saddle_table() -> None:
     seeds = read_csv_rows(Path("data/benchmark/dft_saddle_seeds.csv"))
     barriers = read_csv_rows(Path("data/benchmark/dft_saddle_barriers.csv"))
     systems = {row["system"] for row in seeds}
-    panels = [panel for panel in YIELD_PANELS if panel[0] in systems]
+    panels = [case for case in CASES if case[0] in systems]
     agreement = {
         (system, row["temperature_k"], row["network"]): row
         for system in systems
@@ -2253,6 +2198,15 @@ def write_dft_saddle_table() -> None:
     }
     columns = {
         engine: saddle_search_cells(seeds, engine) for engine, *_ in ENGINES
+    }
+    benchmark = Path("data/benchmark")
+    stages = {
+        row["seed_engine"]: row
+        for row in read_csv_rows(benchmark / "dft_saddle_stages.csv")
+    }
+    paired = {
+        row["engine"]: row
+        for row in read_csv_rows(benchmark / "dft_saddle_paired.csv")
     }
     for engine, *_ in ENGINES:
         diffs = [row for row in barriers if row["engine"] == engine]
@@ -2269,17 +2223,21 @@ def write_dft_saddle_table() -> None:
                 for system, temp, _ in panels
             )
             columns[engine].append(f"{same}/{len(panels)}")
+        columns[engine] += start_cells(stages[engine], paired.get(engine))
     labels = (
         (r"\emph{Saddle search from the model's saddle points}", None),
         ("Starts that reached a DFT saddle point", 0),
+        (r"DFT force on the start, median (eV/\AA{})", 7),
+        (r"RMSD from the start to the DFT saddle point, median (\AA{})", 8),
         ("Sella gradients, median (range)", 1),
+        (r"Sella gradients on the reactions shared with GFN2-xTB$^b$", 9),
         (r"Starts that ended on a higher saddle point$^a$", 2),
         (r"\emph{Barriers against the DFT saddle points, \kcal{}}", None),
         (r"DFT on the model's saddle points, mean $|\Delta|$ (max)", 3),
         (r"The model itself, mean $|\Delta|$", 4),
         (r"\emph{Main product as in the DFT network}", None),
         ("The model's own network", 5),
-        ("Its DFT-rescored copy", 6),
+        ("Its rescored copy", 6),
     )
     lines = [
         r"\begin{tabular}{@{}l*{5}{c}@{}}",
@@ -2301,6 +2259,178 @@ def write_dft_saddle_table() -> None:
     )
 
 
+def draw_stage_bar(ax: plt.Axes) -> None:
+    """
+    One stacked bar of every DFT gradient of the saddle searches, split by
+    stage (scripts/checks/dft_saddle_starts.py).
+
+    :param ax: Target axes.
+    :type ax: plt.Axes
+    :return: None.
+    :rtype: None
+    """
+    rows = read_csv_rows(Path("data/benchmark/dft_saddle_stages.csv"))
+    every = next(row for row in rows if row["seed_engine"] == "all")
+    total, left = int(every["calls_total"]), 0
+    for column, _, style in STAGES:
+        calls = int(every[column])
+        draw_segment(ax, 0, left, calls, style, height=0.7)
+        ax.text(
+            left + calls / 2,
+            0,
+            f"{100 * calls / total:.0f}%",
+            ha="center",
+            va="center",
+            fontsize=8.5,
+            color="white" if style["color"] == "#3a3a37" else INK,
+        )
+        left += calls
+    ax.set_xlim(0, total)
+    ax.set_ylim(-0.5, 0.5)
+    ax.axis("off")
+    ax.legend(
+        [legend_patch(style) for *_, style in STAGES],
+        [name for _, name, _ in STAGES],
+        ncol=2,
+        loc="upper center",
+        bbox_to_anchor=(0.5, 0.0),
+        handlelength=1.2,
+        columnspacing=1.0,
+        fontsize=8,
+    )
+
+
+def draw_search_strip(ax: plt.Axes) -> None:
+    """
+    Sella gradients of every DFT search, one row per starting model, with
+    each model's median and GFN2-xTB's median as a dashed guide.
+
+    :param ax: Target axes.
+    :type ax: plt.Axes
+    :return: None.
+    :rtype: None
+    """
+    seeds = read_csv_rows(Path("data/benchmark/dft_saddle_seeds.csv"))
+    for row, (engine, _, color, marker) in enumerate(ENGINES):
+        calls = sorted(
+            int(r["calls_saddle"]) for r in seeds if r["seed_engine"] == engine
+        )
+        lanes = swarm_lanes(calls, gap=STRIP_GAP)
+        ax.plot(
+            calls,
+            [row + SWARM_PITCH * lane for lane in lanes],
+            linestyle="none",
+            marker=marker,
+            color=color,
+            markersize=4.2,
+            markeredgecolor="white",
+            markeredgewidth=0.3,
+            zorder=3,
+        )
+        middle = float(np.median(calls))
+        ax.plot([middle] * 2, [row - 0.45, row + 0.45], color=INK, zorder=4)
+        if engine == "xtb":
+            ax.axvline(middle, color=INK2, lw=0.6, ls=(0, (3, 2)), zorder=1)
+    row_labels(ax, [name for _, name, _, _ in ENGINES])
+    ax.set_xlim(0, 66)
+    ax.set_xlabel("Search gradients per start")
+    tidy_axes(ax)
+
+
+def flip_shares(system: str, temperature: str) -> list[tuple[float, ...]]:
+    """
+    Simulated flip shares of UMA's rescored copy with 95% Wilson
+    intervals, one row per noise level.
+
+    :param system: System name.
+    :type system: str
+    :param temperature: Temperature as written in the CSV.
+    :type temperature: str
+    :return: (sigma, share, low, high) per level, shares in percent.
+    :rtype: list[tuple[float, ...]]
+    """
+    out = []
+    for row in checks_rows(system, "network_noise.csv"):
+        if row["engine"] != NOISE_TWIN or row["temperature_k"] != temperature:
+            continue
+        sigma = float(row["sigma_kcal"])
+        draws = int(row["draws"]) - int(row["unsolved"])
+        hits = round(float(row["major_changed"]) * draws)
+        z2 = 1.96**2
+        centre = (hits + z2 / 2) / (draws + z2)
+        half = math.sqrt(hits * (draws - hits) / draws + z2 / 4) * 1.96
+        half /= draws + z2
+        share = 100 * hits / draws
+        if sigma > 0:
+            low, high = 100 * (centre - half), 100 * (centre + half)
+            out.append((sigma, share, low, high))
+    return out
+
+
+def draw_flip_panel(ax: plt.Axes) -> None:
+    """
+    Chance that barrier noise changes the main product: Equation 10 as
+    curves, the noise simulation as points with 95% intervals.
+
+    :param ax: Target axes.
+    :type ax: plt.Axes
+    :return: None.
+    :rtype: None
+    """
+    sigma = np.linspace(0.05, 3.2, 160)
+    for gap, color in ((4.4, INK), (2.0, MUTED)):
+        chance = [50 * math.erfc(gap / (2 * s)) for s in sigma]
+        label = rf"Eq. 10, $\Delta$ = {gap}"
+        ax.plot(sigma, chance, color=color, lw=1.1, label=label)
+    ax.axhline(5, color=MUTED, lw=0.6, ls=":")
+    ax.text(3.18, 6.2, "5%", ha="right", fontsize=7.5, color=MUTED)
+    for index, (system, temp, label, marker, color) in enumerate(CONTESTS):
+        points = flip_shares(system, temp)
+        shift = 0.05 if index % 2 else -0.05
+        ax.errorbar(
+            [p[0] + shift for p in points],
+            [p[1] for p in points],
+            yerr=[[p[1] - p[2] for p in points], [p[3] - p[1] for p in points]],
+            linestyle="none",
+            marker=marker,
+            markersize=4.5,
+            color=color,
+            markerfacecolor="white" if index % 2 else color,
+            elinewidth=0.7,
+            capsize=1.5,
+            label=label,
+        )
+    ax.set_xlim(0, 3.25)
+    ax.set_ylim(0, 56)
+    ax.set_xlabel(r"Barrier noise $\sigma$ (kcal/mol)")
+    ax.set_ylabel("Main product changed (%)")
+    ax.legend(loc="upper left", fontsize=7.5, handlelength=1.6)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    title = r"(b) Flip probability against $\sigma$"
+    ax.set_title(title, loc="left", fontsize=10)
+
+
+def figure_search_noise() -> None:
+    """
+    Figure: where the DFT gradients of the saddle searches went, and how
+    often barrier noise changes the main product.
+
+    :return: None.
+    :rtype: None
+    """
+    fig = plt.figure(figsize=(WIDTH_IN, 2.85), layout="constrained")
+    left, right = fig.subfigures(1, 2, width_ratios=[1.05, 1], wspace=0.04)
+    bar, strip = left.subplots(2, 1, height_ratios=[1, 2.7])
+    draw_stage_bar(bar)
+    bar.set_title(
+        "(a) Where the 6,817 DFT gradients went", loc="left", fontsize=10
+    )
+    draw_search_strip(strip)
+    draw_flip_panel(right.subplots())
+    save(fig, "fig_search_noise")
+
+
 def main() -> None:
     """
     Draw every figure and write the number tables.
@@ -2318,6 +2448,7 @@ def main() -> None:
     figure_selectivity()
     figure_networks()
     figure_yields()
+    figure_search_noise()
     write_number_table()
     write_dft_table()
     write_network_table()
@@ -2325,6 +2456,7 @@ def main() -> None:
     write_ccsdt_table()
     write_common_table()
     write_dft_saddle_table()
+    write_radical_table()
 
 
 if __name__ == "__main__":

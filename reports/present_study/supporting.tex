@@ -42,7 +42,7 @@
 \large Would Replacing DFT with a Machine-Learned Potential Change What a
 Nanoreactor Finds?}
 \author{Ujjawal Modanwal}
-\date{8 December 2026}
+\date{9 December 2026}
 
 \begin{document}
 \maketitle
@@ -116,6 +116,12 @@ between non-stiff and stiff integrators; Radau is an implicit Runge--Kutta
 method.
 \item[Bootstrap interval.] The 2.5th and 97.5th percentiles of a statistic
 recomputed on resamples, drawn with replacement, of the reactions.
+\item[Wilson interval.] A confidence interval for a share estimated
+from a finite number of samples; it stays between 0 and 1 and keeps a
+nonzero width when no sample, or every sample, is a hit.
+\item[Gap error.] The error in the difference between two competing
+barriers; it is small when the two barriers carry similar errors, whatever
+their size.
 \item[$\Phi$.] The standard normal cumulative distribution function.
 \end{description}
 
@@ -126,7 +132,12 @@ recomputed on resamples, drawn with replacement, of the reactions.
 Table~\ref{tab:cost} lists the cost of each model. All calculations ran on
 a ten-core laptop, except MACE-OMol25, which ran on a free T4 GPU until the
 allowance ran out; its last five CPD + MA reactions ran on the laptop in
-3.4~h.
+3.4~h. With DFT in place of a potential, the searches of the main text
+would need about the force calls of the UMA refinement, 242{,}000 for the
+three small systems and 240{,}000 for CPD + MA, at 7.4 to 16.0~s and
+4.5~min per DFT gradient on four cores: 3.3, 20.7 and 11.8 days for HCOOH,
+HCOOH + H$_2$O and HCHO + NH$_3$, about five weeks in all, and 758 days for
+CPD + MA. Molecule relaxations and frequencies are not counted.
 
 \begin{table}[H]
 \centering
@@ -157,6 +168,22 @@ small systems: 6,817 gradients in 34.6 h, molecules not counted \\
 \section{Checks on the frozen set}
 \label{sec:checks}
 
+Table~\ref{tab:radical} lists the six radical steps that freezing left
+disconnected from the reactant states of HCOOH + H$_2$O and HCHO +
+NH$_3$, with each model's verdict.
+
+\begin{table}[H]
+\centering
+\caption{Radical steps outside the networks of Figure~4 of the main text.
+They join states that the reactant state cannot reach, because freezing
+removed the two-radical steps that would connect them. Kept: the model
+kept the step, with a confirmed saddle point or no barrier and every
+molecule at a true minimum. ANI-1xnr treats closed shells only.}
+\label{tab:radical}
+\small
+\input{generated/radical_table.tex}
+\end{table}
+
 \paragraph{Radical channels.} Freezing rejected events with two radicals on
 one side, 554 of the 652 formic acid events among them. Homolysis of the
 starting molecule is the entry to radical chemistry, so I bounded its rate.
@@ -164,7 +191,8 @@ By detailed balance, $k_{\mathrm{hom}} = k_{\mathrm{rec}}\,c^{\circ}
 \exp(-\Delta G^{\circ}/k_{\mathrm{B}}T)$, with $c^{\circ}$ the standard
 concentration at 1~atm, and radical recombination cannot exceed the
 gas-kinetic collision rate, here for hard spheres of 4~\AA{} diameter. With
-$\Delta G^{\circ}$ from the UMA rescored free energies, HCOOH $\to$ HOCO +
+$\Delta G^{\circ}$ from the free energies of UMA's rescored copy, HCOOH
+$\to$ HOCO +
 H at 1000~K ($\Delta G^{\circ} = 67.9$~\kcal{}) runs at most at
 $2.5\times10^{-5}$~s$^{-1}$, which is at most $8\times10^{-5}$ of the
 dehydration rate; HCOOH $\to$ HCOO + H is slower still. In HCHO + NH$_3$
@@ -203,24 +231,6 @@ point. $^{a}$On MACE-OMol25's geometries; UMA did not confirm this step.}
 \resizebox{\linewidth}{!}{\input{generated/ccsdt_table.tex}}
 \end{table}
 
-\needspace{14\baselineskip}
-\section{DFT saddle points per model}
-\label{app:dftsaddle}
-
-\begin{table}[H]
-\centering
-\caption{Saddle points on the DFT surface, per starting model, for the
-three small systems (Section~4.6 of the main text). Top: searches started
-from the model's saddle points. Middle: electronic barriers from the
-separated reacting molecules, against those of the DFT saddle points the
-reactions kept; $|\Delta|$: absolute difference. Bottom: does the main
-product match that of the DFT network? Cases: HCOOH and HCOOH + H$_2$O at
-1000~K, HCHO + NH$_3$ at 298 and 600~K. $^a$More than 1~\kcal{} above the
-saddle point the reaction kept.}
-\label{tab:dftsaddle}
-\small
-\resizebox{\linewidth}{!}{\input{generated/dft_saddle_table.tex}}
-\end{table}
 
 \needspace{14\baselineskip}
 \section{Event criterion}
@@ -258,7 +268,9 @@ Form at 1.15, break at 1.5 & 2{,}363 & 35 & 1{,}744 & 84 (18 kinds) \\
 \caption{Numbers behind Figures~6 and~7 of the main text,
 with four reaction energies from Figure~5, in \kcal{}. Ref.:
 literature guide for barriers. A dash: no confirmed saddle point or no DFT
-value; ANI-1xnr found no Diels--Alder saddle point.}
+value; ANI-1xnr found no Diels--Alder saddle point. Last row: the
+highest DFT point on each model's IRC paths above its saddle point
+(Section~4.4 of the main text).}
 \label{tab:numbers}
 \small
 \input{generated/numbers_table.tex}
@@ -272,8 +284,9 @@ All code, frozen reactions, results and logs are at
 \url{https://github.com/ujjawalmodanwal/mechanism_space_explorer}. The
 script \nolinkurl{scripts/report/report_figures.py} draws every figure and
 writes the generated tables of the main text and of this document from the
-stored results; the checks behind Sections~4.6 and~4.7 of the main text and
-Section~\ref{sec:checks} are in \nolinkurl{scripts/checks/}. The
+stored results; the checks behind Sections~4.6 and~4.7 of the main text,
+Section~\ref{app:cost} and Section~\ref{sec:checks} are in
+\nolinkurl{scripts/checks/}. The
 metadynamics trajectories (4.6~GB) and the ORCA output files are not in the
 repository; the commands \texttt{nrnet discover} and \texttt{nrnet sweep}
 regenerate the trajectories.

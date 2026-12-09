@@ -18,8 +18,10 @@ five engines (GFN2-xTB, MACE-OMol25, UMA-S 1.2.1, AIMNet2-NSE,
 ANI-1xnr), each system reported at its own temperatures.
 
 Status: all five engines have refined all four systems. DFT
-(ωB97M-V/def2-TZVPD) refines nothing: a full DFT refinement would take
-about five weeks on the available machine. Instead, DFT single points
+(ωB97M-V/def2-TZVPD) does not repeat the full refinement: with the force
+calls of the UMA refinement it would take about five weeks for the three
+small systems and about two years for cpd_ma on the available machine
+(discovery log 7.32). Instead, DFT single points
 check every structure the engines stored, plus 80 IRC paths (section
 4.2). The write-up with figures:
 [reports/present_study/main.pdf](reports/present_study/main.pdf), with its
@@ -275,7 +277,7 @@ equation; a main product must reach 1%. Tables in
 DLPNO-CCSD(T)/def2-TZVPP (TightPNO) single points on UMA's structures
 (MACE's for the water-assisted decarboxylation), electronic barriers from
 the separated reacting molecules; T1 diagnostics all at or below 0.022.
-Full table: `data/benchmark/ccsdt_compare.csv` and Table S2 of the Supporting Information.
+Full table: `data/benchmark/ccsdt_compare.csv` and Table S3 of the Supporting Information.
 
 | Step | CCSD(T) | DFT, same shapes | UMA | MACE | AIMNet2 | xTB | ANI-1xnr |
 |---|---|---|---|---|---|---|---|

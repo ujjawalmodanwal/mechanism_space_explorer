@@ -320,7 +320,7 @@ Then `nrnet rank --engine dft` ranks the DFT networks,
 them (`data/<system>/checks/dft_network_agreement.csv` and
 `dft_network_yields.csv`), and `dft_saddle_summary.py` writes the barrier
 and seed tables (`data/benchmark/dft_saddle_barriers.csv` and
-`dft_saddle_seeds.csv`) behind Table S3 of the Supporting Information.
+`dft_saddle_seeds.csv`) behind Table 6 of the report.
 
 ```bash
 PYTHONPATH=src .venv/bin/nrnet rank --system hcooh_h2o --engine dft
@@ -372,4 +372,21 @@ out (detailed balance with the gas-kinetic collision rate). Outputs in
 .venv/bin/python scripts/checks/noise_formula.py
 .venv/bin/python scripts/checks/common_subset.py
 .venv/bin/python scripts/checks/radical_bound.py
+```
+
+## gap_errors.py, dft_saddle_starts.py, dft_cost_estimate.py
+
+Checks from the review of 2026-12-09, all on stored data:
+`gap_errors.py` gives each engine's error in the barrier gap of the
+competing steps (its own gap minus its twin's), the column added to the
+noise table; `dft_saddle_starts.py` splits the ORCA runs of the DFT saddle
+searches by stage and compares each engine's starts with GFN2-xTB's on the
+reactions both started; `dft_cost_estimate.py` estimates how long the
+engines' refinement would take with DFT, from their force calls and the
+ORCA benchmark. Outputs in `data/benchmark/`.
+
+```bash
+.venv/bin/python scripts/checks/gap_errors.py
+.venv/bin/python scripts/checks/dft_saddle_starts.py
+.venv/bin/python scripts/checks/dft_cost_estimate.py
 ```

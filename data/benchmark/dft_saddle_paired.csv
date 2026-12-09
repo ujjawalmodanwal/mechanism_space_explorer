@@ -1,0 +1,5 @@
+engine,n_reactions,calls_saddle_engine,median_calls_saddle_engine,calls_saddle_xtb,median_calls_saddle_xtb,fewer,same,more
+uma,13,119,9,200,11,11,2,0
+mace,13,128,10,200,11,12,1,0
+aimnet,14,228,14.0,228,11.5,7,1,6
+ani1xnr,9,159,16,158,15,3,1,5

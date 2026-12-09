@@ -4,7 +4,10 @@
 \midrule
 \multicolumn{6}{@{}l}{\emph{Saddle search from the model's saddle points}} \\
 Starts that reached a DFT saddle point & 14/14 & 14/14 & 16/16 & 18/18 & 10/10 \\
+DFT force on the start, median (eV/\AA{}) & 1.69 & 0.16 & 0.21 & 1.32 & 2.36 \\
+RMSD from the start to the DFT saddle point, median (\AA{}) & 0.064 & 0.007 & 0.011 & 0.145 & 0.135 \\
 Sella gradients, median (range) & 11.5 (10--35) & 9.5 (7--12) & 10 (7--15) & 14.5 (8--63) & 17.5 (13--26) \\
+Sella gradients on the reactions shared with GFN2-xTB$^b$ & -- & 119 (200) & 128 (200) & 228 (228) & 159 (158) \\
 Starts that ended on a higher saddle point$^a$ & 1 & 0 & 0 & 1 & 0 \\
 \midrule
 \multicolumn{6}{@{}l}{\emph{Barriers against the DFT saddle points, \kcal{}}} \\
@@ -13,6 +16,6 @@ The model itself, mean $|\Delta|$ & 11.25 & 0.31 & 0.77 & 9.67 & 10.98 \\
 \midrule
 \multicolumn{6}{@{}l}{\emph{Main product as in the DFT network}} \\
 The model's own network & 1/4 & 4/4 & 4/4 & 4/4 & 4/4 \\
-Its DFT-rescored copy & 4/4 & 4/4 & 4/4 & 4/4 & 4/4 \\
+Its rescored copy & 4/4 & 4/4 & 4/4 & 4/4 & 4/4 \\
 \bottomrule
 \end{tabular}

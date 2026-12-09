@@ -1,0 +1,7 @@
+seed_engine,starts,calls_endpoints,calls_saddle,calls_frequency,calls_confirm,calls_total,saddle_share,median_seed_dft_fmax_ev_a,median_rmsd_from_seed_ang
+xtb,14,0,228,25,39,292,0.781,1.69,0.064
+uma,14,654,131,452,1539,2776,0.047,0.16,0.007
+mace,16,807,163,98,358,1426,0.114,0.21,0.011
+aimnet,18,273,334,221,817,1645,0.203,1.32,0.145
+ani1xnr,10,232,185,49,212,678,0.273,2.36,0.135
+all,72,1966,1041,845,2965,6817,0.153,0.97,0.05

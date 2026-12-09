@@ -1,8 +1,8 @@
 \begin{tabular}{@{}l*{5}{c}l@{}}
 \toprule
-System, $T$ & GFN2-xTB & UMA & MACE-OMol25 & AIMNet2-NSE & ANI-1xnr & Main product, UMA (DFT-rescored) \\
+System, $T$ & GFN2-xTB & UMA & MACE-OMol25 & AIMNet2-NSE & ANI-1xnr & Main product, UMA's rescored copy \\
 \midrule
-\multicolumn{7}{@{}l}{\emph{Each model against its DFT-rescored network}} \\
+\multicolumn{7}{@{}l}{\emph{Each model against its rescored copy}} \\
 HCOOH, 1000 K & \textbf{differs} & same & same & same & same & CO + H$_2$O \\
 HCOOH + H$_2$O, 1000 K & \textbf{differs} & same & same & same & same & CO + 2 H$_2$O \\
 HCHO + NH$_3$, 298 K & same & same & same & same & same & none \\
@@ -10,7 +10,7 @@ HCHO + NH$_3$, 600 K & \textbf{differs} & same & same & same & same & none \\
 CPD + MA, 298 K & same & same & same & \textbf{differs} & same & endo adduct \\
 CPD + MA, 493 K & \textbf{differs} & same & \textbf{differs} & same & same & endo adduct \\
 \midrule
-\multicolumn{7}{@{}l}{\emph{Each DFT-rescored network against that of UMA}} \\
+\multicolumn{7}{@{}l}{\emph{Each rescored copy against UMA's}} \\
 HCOOH, 1000 K & same & -- & same & same & same & CO + H$_2$O \\
 HCOOH + H$_2$O, 1000 K & same & -- & same & same & same & CO + 2 H$_2$O \\
 HCHO + NH$_3$, 298 K & same & -- & same & same & same & none \\
