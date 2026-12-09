@@ -1569,3 +1569,45 @@ S3 coupled cluster, S4 event criterion, S5 numbers. Float pages must be
 90% full; the repository URL may break (xurl; it had overflowed by
 17.5 pt); \footnotesize now precedes thebibliography, which removed a
 13.5 pt overfull last page.
+
+### 7.33 Review of 2026-12-09, second pass: captions, legend, URL, references
+
+Captions. Figure 3 said "Hatched: ... connects other minima, or failed",
+but failed searches are dotted in the plot. The caption now names both
+fills as the legend does: hatched for a saddle point that connects other
+minima, dotted for a failed search. Figure 2's caption uses the same two
+words (it had said "Lines" and "Dots").
+
+Table S5. Both citations are right: Table S5 (numbers behind Figures 6
+and 7) lists the seven forward barriers of Section 4.4, and its last row
+("Largest, all systems") holds the IRC peaks, at most 15.24 kcal/mol
+above the saddle point. The IRC citation now reads "Table S5, last row".
+
+Figure 9b. The six-entry legend in the upper left covered the CPD + MA
+493 K interval at sigma = 1 (26.5%, 20.9 to 33.0%). The legend now sits
+below the plot in two columns; each Equation 10 curve heads the column of
+the systems whose gap it uses (4.39 and 4.40 kcal/mol for HCOOH and
+HCOOH + H2O; 2.02 and 1.93 for CPD + MA at 298 and 493 K). Figure height
+unchanged at 2.85 in.
+
+Repository URL. xurl broke it as "m / echanism_space_explorer" in the
+main text and as "mechanism_ / space_explorer" in the SI, so a copied
+link could carry a space. Both now stand on a line of their own. In the
+SI the line also ends after the URL; otherwise three spaces stretched to
+fill it (underfull, badness 10000).
+
+References. [12], [13] and [21] now carry their titles, checked against
+the publisher records: GFN2-xTB (J. Chem. Theory Comput. 15, 1652,
+2019), omegaB97M-V (J. Chem. Phys. 144, 214110, 2016) and Ribeiro et al.
+(J. Phys. Chem. B 115, 14556, 2011).
+
+Noise rule. "A 2 kcal/mol gap needs sigma below 0.87" was loose:
+2.00/2.326 = 0.86. The text now names the 2.02 kcal/mol gap of CPD + MA
+at 298 K (2.02/2.326 = 0.87, as in Table 7).
+
+Layout. The longer references pushed six reference lines onto a page 16.
+The bibliography's paragraph skip (2 pt between entries, from the list
+settings of \footnotesize) is now 0 pt, which restored 15 pages for
+main.pdf; supporting.pdf stays at 5. One underfull line remains in
+reference [4] (badness 5105): "arXiv:2505.08762" cannot break in the
+narrow column, and that entry and the column width are unchanged.

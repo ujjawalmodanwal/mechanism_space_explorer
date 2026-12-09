@@ -297,9 +297,8 @@ reaction, and the first three became its starting geometries
 \centering
 \includegraphics[width=\linewidth]{figures/fig2_discovery.pdf}
 \caption{Reactive events kept and rejected during freezing. Dark: events
-retained as reactions. Lines: events rejected for two or more radicals on
-one side. Dots: events rejected because their molecules changed on
-relaxation.}
+retained as reactions. Hatched: events rejected for two or more radicals on one side.
+Dotted: events rejected because their molecules changed on relaxation.}
 \label{fig:discovery}
 \end{figure}
 
@@ -435,8 +434,8 @@ rescored copy), and with the energies fixed at DFT and the steps changed
 \includegraphics[width=\linewidth]{figures/fig3_outcomes.pdf}
 \caption{Outcome of every transition-state search, per model. Each bar: all
 frozen reactions of one system. Number at the right: confirmed saddle
-points over all reactions. Hatched: reactions lost because the search found
-a saddle point that connects other minima, or failed.}
+points over all reactions. Hatched: reactions lost because the search found a saddle point that
+connects other minima. Dotted: reactions lost because the search failed.}
 \label{fig:outcomes}
 \end{figure}
 
@@ -622,7 +621,7 @@ sides. On the UMA and MACE-OMol25 paths, the highest DFT point lies within
 0.5~\kcal{} of the model's saddle point, so for these models the DFT
 energy at the saddle point is nearly an upper bound. On the other models'
 paths, the DFT peak lies up to 15.2~\kcal{} above the saddle point
-(Table~S5). For the Diels--Alder steps, the MACE-OMol25 paths bound the
+(Table~S5, last row). For the Diels--Alder steps, the MACE-OMol25 paths bound the
 DFT saddle energies at 7.4 (endo) and 9.5~\kcal{} (exo) above the
 separated reactants.
 
@@ -777,8 +776,8 @@ Requiring $P_{\mathrm{flip}} < 0.05$ gives
 \sigma < \frac{\Delta}{1.645\,\sqrt{2}} \approx \frac{\Delta}{2.33}.
 \label{eq:rule}
 \end{equation}
-A 2~\kcal{} gap thus needs $\sigma$ below 0.87~\kcal{}, while a 4.4~\kcal{}
-gap tolerates 1.9.
+The 2.02~\kcal{} gap of CPD + MA at 298~K thus needs $\sigma$ below
+0.87~\kcal{}, while the 4.4~\kcal{} gap of formic acid tolerates 1.9.
 
 For Gaussian errors the mean absolute error is $0.80\,\sigma$, so UMA's
 barrier error for CPD + MA, 1.45~\kcal{}, exceeds the Diels--Alder limit.
@@ -864,15 +863,16 @@ points for CPD + MA, whose Diels--Alder gap sits near the limit of
 Equation~\eqref{eq:rule}.
 
 % ---------------------------------------------------------------------
-\paragraph{Data and code.} Code, frozen reactions, results and logs:
+\paragraph{Data and code.} Code, frozen reactions, results and logs
+(Supporting Information, Section~S7):\\
 \url{https://github.com/ujjawalmodanwal/mechanism_space_explorer}
-(Section~S7 of the Supporting Information).
 
 % ---------------------------------------------------------------------
 \begin{multicols}{2}
 \footnotesize
 \begin{thebibliography}{99}
 \setlength{\itemsep}{0pt}
+\setlength{\parskip}{0pt}
 \bibitem{wang2014} L.-P.~Wang, A.~Titov, R.~McGibbon, F.~Liu,
 V.~S.~Pande, T.~J.~Mart\'inez, ``Discovering chemistry with an ab initio
 nanoreactor,'' \emph{Nat.\ Chem.}\ \textbf{6}, 1044 (2014).
@@ -911,10 +911,15 @@ millions-of-pathways scale,'' \emph{Sci.\ Adv.}\ \textbf{12}, eaea1557
 F.~Aiba, K.~Tabayashi, ``Unimolecular decomposition of formic acid in the
 gas phase: on the ratio of the competing reaction channels,'' \emph{J.\
 Phys.\ Chem.\ A} \textbf{109}, 5352 (2005).
-\bibitem{gfn2} C.~Bannwarth, S.~Ehlert, S.~Grimme, ``GFN2-xTB,''
-\emph{J.\ Chem.\ Theory Comput.}\ \textbf{15}, 1652 (2019).
-\bibitem{wb97mv} N.~Mardirossian, M.~Head-Gordon, \emph{J.\ Chem.\
-Phys.}\ \textbf{144}, 214110 (2016).
+\bibitem{gfn2} C.~Bannwarth, S.~Ehlert, S.~Grimme, ``GFN2-xTB---an
+accurate and broadly parametrized self-consistent tight-binding quantum
+chemical method with multipole electrostatics and density-dependent
+dispersion contributions,'' \emph{J.\ Chem.\ Theory Comput.}\ \textbf{15},
+1652 (2019).
+\bibitem{wb97mv} N.~Mardirossian, M.~Head-Gordon, ``$\omega$B97M-V: a
+combinatorially optimized, range-separated hybrid, meta-GGA density
+functional with VV10 nonlocal correlation,'' \emph{J.\ Chem.\ Phys.}\
+\textbf{144}, 214110 (2016).
 \bibitem{aimnet2} D.~M.~Anstine, R.~Zubatyuk, O.~Isayev, ``AIMNet2: a
 neural network potential to meet your neutral, charged, organic, and
 elemental-organic needs,'' \emph{Chem.\ Sci.}\ \textbf{16}, 10228
@@ -939,7 +944,9 @@ connecting transition structures to reactants in the computational
 analysis of organic reactivity,'' \emph{Tetrahedron Lett.}\ \textbf{44},
 8233 (2003).
 \bibitem{truhlar2011} R.~F.~Ribeiro, A.~V.~Marenich, C.~J.~Cramer,
-D.~G.~Truhlar, \emph{J.\ Phys.\ Chem.\ B} \textbf{115}, 14556 (2011).
+D.~G.~Truhlar, ``Use of solution-phase vibrational frequencies in
+continuum models for the free energy of solvation,'' \emph{J.\ Phys.\
+Chem.\ B} \textbf{115}, 14556 (2011).
 \bibitem{noodleman1981} L.~Noodleman, ``Valence bond description of
 antiferromagnetic coupling in transition metal dimers,'' \emph{J.\ Chem.\
 Phys.}\ \textbf{74}, 5737 (1981).

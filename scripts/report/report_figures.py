@@ -2404,11 +2404,36 @@ def draw_flip_panel(ax: plt.Axes) -> None:
     ax.set_ylim(0, 56)
     ax.set_xlabel(r"Barrier noise $\sigma$ (kcal/mol)")
     ax.set_ylabel("Main product changed (%)")
-    ax.legend(loc="upper left", fontsize=7.5, handlelength=1.6)
+    flip_legend(ax)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     title = r"(b) Flip probability against $\sigma$"
     ax.set_title(title, loc="left", fontsize=10)
+
+
+def flip_legend(ax: plt.Axes) -> None:
+    """
+    Legend below the flip panel, in two columns: each Equation 10 curve
+    heads the column of the systems whose gap it uses.
+
+    :param ax: Target axes, with the two curves drawn before the CONTESTS.
+    :type ax: plt.Axes
+    :return: None.
+    :rtype: None
+    """
+    handles, labels = ax.get_legend_handles_labels()
+    order = (0, 2, 3, 1, 4, 5)
+    ax.legend(
+        [handles[i] for i in order],
+        [labels[i] for i in order],
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.24),
+        ncol=2,
+        fontsize=7,
+        handlelength=1.6,
+        columnspacing=1.2,
+        frameon=False,
+    )
 
 
 def figure_search_noise() -> None:
