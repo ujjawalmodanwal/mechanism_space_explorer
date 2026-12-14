@@ -102,7 +102,8 @@ Egret) are not used: `PLAN.md`, D21.
    spherical wall, 300 K bath, 0.5 fs step, frames every 5 fs, 10 ps per
    run, settings after Zhang et al. (JCTC 2023) and Grimme (JCTC 2019).
    Production: 600 runs per small system (two push strengths, six groups
-   of 50), 350 for cpd_ma.
+   of 50), 150 for cpd_ma (the 0.01-0.02 groups of its 350-run sweep; one
+   run formed the exo Diels-Alder adduct, none the endo).
 2. **Events.** Bonds are read from distances (1.2 x covalent radii). A
    molecule counts as a state if it lives at least 50 fs; an event is a
    change between two such states.

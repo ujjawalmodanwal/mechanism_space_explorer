@@ -1611,3 +1611,26 @@ settings of \footnotesize) is now 0 pt, which restored 15 pages for
 main.pdf; supporting.pdf stays at 5. One underfull line remains in
 reference [4] (badness 5105): "arXiv:2505.08762" cannot break in the
 narrow column, and that entry and the column width are unchanged.
+
+### 7.34 Diels-Alder adduct count and the CPD + MA run total (2026-12-14)
+
+Run total. The paper (Table 1 and Section 3.1) counts 150 CPD + MA
+metadynamics runs: the 0.010, 0.015 and 0.020 Eh-per-atom groups of the
+350-run sweep in section 1. REPORT.md said "350 for cpd_ma" in its
+production line; it now says 150 and names the sweep.
+
+Adduct count. The paper did not say how often the metadynamics formed a
+Diels-Alder adduct. In `data/cpd_ma/checks/census.csv` (all 350 runs) the
+exo adduct (C9H8O3-a4746096) appears in one run, T300_k0.01/g1/rep_18,
+from frame 200, and that run is one of the 150. No run formed the endo
+adduct (hand-built, section 4). `data/cpd_ma/md_sweep.csv` agrees:
+norbornene_anhydride_adduct is True only for the k = 0.01 group. The
+Table 1 caption now states this.
+
+Layout. The caption grew by two lines. main.pdf still has 15 pages;
+Figure 9 moved from page 12 to page 13, beside Table 6, and the end of
+Section 4.6 and the start of 4.7 moved up to page 12. The title date
+(9 December 2026) and the PDF creation date (2026-12-09 12:54:42 UTC)
+are unchanged: the build ran with SOURCE_DATE_EPOCH=1796820882, the old
+file's creation time. supporting.pdf was not rebuilt; the main-text
+numbers it cites (Equations 1-2, Section 4.6, Figures 5-7) did not change.
